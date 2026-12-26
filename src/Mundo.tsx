@@ -16,6 +16,9 @@ import imagemBanco from './assets/Banco.webp';
 import imagemMacieira from './assets/Macieira.webp';
 import imagemQuartel from './assets/Quartel.webp';
 import imagemTaverna from './assets/Taverna.webp';
+import { PONTES, margens } from './Pontes';
+import { SEGUNDO_CONTINENTE, REINOS_DO_SEGUNDO, MALTORIO, PONTA_NORTE, AVANCOS, entortarDivisa } from './SegundoContinente';
+import { TERCEIRO_CONTINENTE } from './TerceiroContinente';
 
 export interface RegiaoInfo {
   id: string;
@@ -258,19 +261,118 @@ function areaDoDucado(ducado: DucadoInfo, vizinhos: DucadoInfo[]) {
 }
 
 // Novos continentes, nas mesmas coordenadas do mapa (x cresce para leste, y para o sul)
-function costa(cx: number, cy: number, rx: number, ry: number, fase: number) {
+function costa(c: {
+  x: number; y: number; rx: number; ry: number; fase: number;
+  ajustarLitoral?: (p: [number, number]) => [number, number];
+}) {
   const pontos = Array.from({ length: 90 }, (_, i): [number, number] => {
     const a = (i / 90) * Math.PI * 2;
-    const r = 1 + 0.11 * Math.sin(3 * a + fase) + 0.07 * Math.sin(7 * a + 2 * fase) + 0.03 * Math.sin(17 * a);
-    return [cx + rx * r * Math.cos(a), cy + ry * r * Math.sin(a)];
+    const r = 1 + 0.11 * Math.sin(3 * a + c.fase) + 0.07 * Math.sin(7 * a + 2 * c.fase) + 0.03 * Math.sin(17 * a);
+    return [c.x + c.rx * r * Math.cos(a), c.y + c.ry * r * Math.sin(a)];
   });
-  return "M " + ondular(pontos).map((p) => p.join(",")).join(" L ") + " Z";
+  const curvos = ondular(pontos).map((p) => (c.ajustarLitoral ? c.ajustarLitoral(p) : p));
+  return "M " + curvos.map((p) => p.join(",")).join(" L ") + " Z";
 }
 
-const OUTROS_CONTINENTES = [
-  { nome: "Segundo continente", x: 1600, y: -260, d: costa(1600, -260, 580, 390, 1) }, // nordeste, maior que Mir
-  { nome: "Terceiro continente", x: 1380, y: 500, d: costa(1380, 500, 260, 180, 4) }, // leste, menor que Mir
-];
+const OUTROS_CONTINENTES = [SEGUNDO_CONTINENTE, TERCEIRO_CONTINENTE].map((c) => ({ ...c, d: costa(c) }));
+
+const PONTES_DESENHADAS = PONTES.map((ponte) => {
+  const [a, b] = margens(ponte);
+  const linha = (p: [number, number][]) => p.map((q) => q.map((v) => v.toFixed(1)).join(",")).join(" L ");
+  return { nome: ponte.nome, area: `M ${linha(a)} L ${linha([...b].reverse())} Z`, bordas: `M ${linha(a)} M ${linha(b)}` };
+});
+
+// Quem é o dono de um ponto do Continente Astral (coordenadas relativas ao centro)
+function donoAstral(x: number, y: number): string {
+  const forca = (nome: string) => {
+    const r = REINOS_DO_SEGUNDO.find((item) => item.nome === nome)!;
+    return (x - r.sx) ** 2 + (y - r.sy) ** 2 - r.peso;
+  };
+  let dono = REINOS_DO_SEGUNDO.reduce((melhor, r) => (forca(r.nome) < forca(melhor) ? r.nome : melhor), REINOS_DO_SEGUNDO[0].nome);
+  for (const { para, de, avanco, limite } of AVANCOS) {
+    const [a, b, c] = limite;
+    if (dono === de && a * x + b * y <= c && forca(para) - avanco <= forca(de)) dono = para;
+  }
+  if (dono === PONTA_NORTE.de) {
+    const linha = PONTA_NORTE.linha;
+    let limite = x < linha[0][0] ? linha[0][1] : linha[linha.length - 1][1];
+    for (let i = 1; i < linha.length; i++) {
+      const [x0, y0] = linha[i - 1];
+      const [x1, y1] = linha[i];
+      if (x >= x0 && x <= x1) limite = y0 + ((y1 - y0) * (x - x0)) / (x1 - x0);
+    }
+    if (y < limite) dono = PONTA_NORTE.para;
+  }
+  if (MALTORIO.cortes.some(({ de, corte }) => dono === de && x - y < corte)) dono = MALTORIO.nome;
+  return dono;
+}
+
+// Monta os territórios e as divisas numa grade, calculada uma única vez
+function montarAstral() {
+  const PASSO = 8;
+  const COLUNAS = 184;
+  const LINHAS = 132;
+  const px = (i: number) => -736 + i * PASSO;
+  const py = (j: number) => -528 + j * PASSO;
+  const ponto = (x: number, y: number) => {
+    const [dx, dy] = entortarDivisa([x, y]);
+    return `${(dx + SEGUNDO_CONTINENTE.x).toFixed(1)},${(dy + SEGUNDO_CONTINENTE.y).toFixed(1)}`;
+  };
+  const grade = Array.from({ length: LINHAS }, (_, j) =>
+    Array.from({ length: COLUNAS }, (_, i) => {
+      const x = px(i);
+      const y = py(j);
+      const dentro = (x / SEGUNDO_CONTINENTE.rx) ** 2 + (y / SEGUNDO_CONTINENTE.ry) ** 2 < 1.7;
+      return dentro ? donoAstral(x, y) : "";
+    })
+  );
+  const areas: Record<string, string> = {};
+  grade.forEach((linha, j) => {
+    let inicio = 0;
+    for (let i = 1; i <= COLUNAS; i++) {
+      if (i < COLUNAS && linha[i] === linha[inicio]) continue;
+      if (linha[inicio]) {
+        const xs: number[] = [];
+        for (let x = px(inicio) - PASSO / 2; x < px(i) - PASSO / 2; x += PASSO * 2) xs.push(x);
+        xs.push(px(i) - PASSO / 2);
+        const cima = xs.map((x) => ponto(x, py(j) - PASSO / 2));
+        const baixo = [...xs].reverse().map((x) => ponto(x, py(j) + PASSO / 2));
+        areas[linha[inicio]] = (areas[linha[inicio]] ?? "") + `M ${[...cima, ...baixo].join(" L ")} Z `;
+      }
+      inicio = i;
+    }
+  });
+  let divisas = "";
+  for (let j = 0; j < LINHAS - 1; j++) {
+    for (let i = 0; i < COLUNAS - 1; i++) {
+      const a = grade[j][i];
+      const b = grade[j][i + 1];
+      const c = grade[j + 1][i + 1];
+      const d = grade[j + 1][i];
+      if (a === b && b === c && c === d) continue;
+      const x = px(i);
+      const y = py(j);
+      const cortes: [number, number][] = [];
+      if (a !== b) cortes.push([x + PASSO / 2, y]);
+      if (b !== c) cortes.push([x + PASSO, y + PASSO / 2]);
+      if (c !== d) cortes.push([x + PASSO / 2, y + PASSO]);
+      if (d !== a) cortes.push([x, y + PASSO / 2]);
+      const pares =
+        cortes.length === 2 ? [cortes] : cortes.map((p) => [p, [x + PASSO / 2, y + PASSO / 2] as [number, number]]);
+      pares.forEach(([p, q]) => (divisas += `M ${ponto(...p)} L ${ponto(...q)} `));
+    }
+  }
+  const paises = [...REINOS_DO_SEGUNDO, MALTORIO].map((r) => ({
+    nome: r.titulo,
+    cor: r.cor,
+    d: areas[r.nome] ?? "",
+    x: SEGUNDO_CONTINENTE.x + r.label[0],
+    y: SEGUNDO_CONTINENTE.y + r.label[1],
+  }));
+  return { paises, divisas };
+}
+
+const ASTRAL = montarAstral();
 
 type Props = {
   estoque?: object; // inventário do jogador
@@ -759,6 +861,15 @@ export const MundoReinos: React.FC<Props> = ({
               )
             )}
             <g>
+            {/* Pontes de terra (o litoral dos continentes cobre as pontas) */}
+            {PONTES_DESENHADAS.map((p) => (
+              <g key={p.nome}>
+                <title>{p.nome}</title>
+                <path d={G(p.area)} fill="url(#grama)" />
+                <path d={G(p.bordas)} fill="none" stroke="#1E1B18" strokeWidth="2.2" />
+              </g>
+            ))}
+
             {/* Outros continentes */}
             {OUTROS_CONTINENTES.map((c) => (
               <g key={c.nome}>
@@ -767,8 +878,53 @@ export const MundoReinos: React.FC<Props> = ({
               </g>
             ))}
 
+            {/* Impérios e reinos do Continente Astral */}
+            {detalhes && (
+              <>
+                <clipPath id="recorte-astral">
+                  <path d={G(OUTROS_CONTINENTES[0].d)} />
+                </clipPath>
+                <g clipPath="url(#recorte-astral)">
+                  {ASTRAL.paises.map((pais) => (
+                    <path
+                      key={pais.nome}
+                      d={G(pais.d)}
+                      fill={modo === "politico" ? pais.cor : "transparent"}
+                      stroke={modo === "politico" ? pais.cor : "none"}
+                      strokeWidth="0.5"
+                      opacity="0.55"
+                    >
+                      <title>{pais.nome}</title>
+                    </path>
+                  ))}
+                  <path d={G(ASTRAL.divisas)} fill="none" stroke="#F2DFB5" strokeWidth="1.4" strokeLinecap="round" />
+                </g>
+                <path d={G(OUTROS_CONTINENTES[0].d)} fill="none" stroke="#1E1B18" strokeWidth="2.2" />
+                {ASTRAL.paises.map((pais) => (
+                  <text
+                    key={pais.nome}
+                    transform={T(pais.x, pais.y)}
+                    textAnchor="middle"
+                    fontSize="22"
+                    fontWeight="bold"
+                    fontFamily="Georgia, serif"
+                    fill="#FFF0CF"
+                    stroke="#29251F"
+                    strokeWidth="4"
+                    paintOrder="stroke"
+                    style={{ pointerEvents: "none" }}
+                  >
+                    {pais.nome}
+                  </text>
+                ))}
+              </>
+            )}
+
             {/* Nomes dos continentes */}
-            {zoom < 3 && [{ nome: "Continente Mir", x: 500, y: 700 }].map((c) => (
+            {zoom < 3 && [
+              { nome: "Continente Mir", x: 500, y: 700 },
+              { nome: SEGUNDO_CONTINENTE.nome, x: SEGUNDO_CONTINENTE.x, y: detalhes ? SEGUNDO_CONTINENTE.y - 330 : SEGUNDO_CONTINENTE.y },
+            ].map((c) => (
               <text
                 key={c.nome}
                 transform={T(c.x, c.y)}
