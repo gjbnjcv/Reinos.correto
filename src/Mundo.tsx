@@ -310,9 +310,9 @@ function donoAstral(x: number, y: number): string {
 // Os 5 estados de Anis: a capital no meio e quatro ao redor
 const ESTADOS_DE_ANIS = {
   Anisto: "Capital de Anisto",
-  Lawrence: "Grande Marquesado Lawrence", // leste
+  Lawrence: "Margrave Lawrence", // leste
   Marvin: "Ducado Marvin", // norte
-  Valentino: "Grande Marquesado Valentino", // oeste
+  Valentino: "Margrave Valentino", // oeste
   Corvinus: "Ducado de Corvinus", // sul
 };
 
@@ -362,8 +362,14 @@ function montarAstral() {
       const dy = py(j) - cy;
       const u = dx / larg;
       const v = dy / alt;
-      const estado =
-        Math.hypot(dx, dy) < raio ? "Anisto" : Math.abs(u) > Math.abs(v) ? (u > 0 ? "Lawrence" : "Valentino") : v > 0 ? "Corvinus" : "Marvin";
+      // Anisto: menor que um quinto do reino e deslocada para o oeste
+      const OESTE = 34;
+      let estado = Math.abs(u) > Math.abs(v) ? (u > 0 ? "Lawrence" : "Valentino") : v > 0 ? "Corvinus" : "Marvin";
+      // Marvin avança sobre o nordeste, que era de Lawrence
+      if (v < 0 && u > 0 && u < -v * 1.7) estado = "Marvin";
+      // o que Anisto deixou para trás, a leste, é de Lawrence
+      if (Math.hypot(dx, dy) < raio && dx > -OESTE) estado = "Lawrence";
+      if (Math.hypot(dx + OESTE, dy) < raio * 0.72) estado = "Anisto";
       linha[i] = `Anis/${estado}`;
       if ((px(i) / SEGUNDO_CONTINENTE.rx) ** 2 + (py(j) / SEGUNDO_CONTINENTE.ry) ** 2 < 1) {
         const s = (somas[estado] ??= [0, 0, 0]);
@@ -980,16 +986,16 @@ export const MundoReinos: React.FC<Props> = ({
                     {e.chave === "Anisto" && (
                       <image
                         href={imagemCapital}
-                        x={-32}
-                        y={-56}
-                        width={64}
-                        height={72}
+                        x={-24}
+                        y={-42}
+                        width={48}
+                        height={54}
                         style={{ cursor: "pointer" }}
                         onClick={() => selectDucado(e.nome, "Anis")}
                       />
                     )}
                     <text
-                      y={e.chave === "Anisto" ? 32 : 0}
+                      y={e.chave === "Anisto" ? 26 : 0}
                       textAnchor="middle"
                       fontSize="15"
                       fontWeight="bold"
@@ -1355,6 +1361,8 @@ export const MundoReinos: React.FC<Props> = ({
             {painelDucado
               ? painelDucado.nome.startsWith("Capital")
                 ? "Território da capital, separado dos ducados"
+                : painelDucado.nome.startsWith("Margrave")
+                ? "Grande Marquesado de Anis"
                 : painelDucado.regiao === "Anis"
                 ? "Território do Reino de Anis"
                 : `Ducado de ${painelDucado.regiao}`
