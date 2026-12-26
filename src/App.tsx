@@ -255,6 +255,14 @@ function App() {
   return (
     <MundoReinos
       estoque={inventario}
+      onDoar={(item, quantidade) =>
+        setInventario((atual) => {
+          const tem = atual[item] ?? 0;
+          // nunca retira mais do que o jogador possui
+          if (quantidade <= 0 || quantidade > tem) return atual;
+          return { ...atual, [item]: tem - quantidade };
+        })
+      }
       atividade={ocupado ? `Em atividade: ${tempoFormatado}` : 'Personagem livre'}
       aoAbrirPainel={() => setMensagemColeta('')}
       onColetar={(local) => setLocalColeta(local)}
@@ -318,6 +326,10 @@ function App() {
                     </div>
                     <p>{inventario.pedra}</p>
                   </div>
+              <div style={estiloCard}>
+                <div><strong>Minério de ferro</strong></div>
+                <p>{inventario.minerioDeferro ?? 0}</p>
+              </div>
                   <div style={estiloCard}>
                     <strong>🎒 Peso</strong>
                     <p>{calcularPesoTotal(inventario).toFixed(2)} / 15 kg</p>

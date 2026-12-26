@@ -273,7 +273,8 @@ const OUTROS_CONTINENTES = [
 ];
 
 type Props = {
-  estoque?: Record<string, unknown>; // ainda não usado: veja o armazém de teste
+  estoque?: object; // inventário do jogador
+  onDoar?: (item: string, quantidade: number) => void; // retira do inventário
   paineis?: Record<string, React.ReactNode>;
   atividade?: string;
   aoAbrirPainel?: () => void;
@@ -304,6 +305,11 @@ const PAGAMENTO: Record<Material, number> = { pedra: 25, ferro: 40, palha: 5, pr
 const custo = (pedra: number, ferro: number, palha: number, pregos: number, tabuas: number) =>
   ({ pedra, ferro, palha, pregos, tabuas });
 // Construções fora desta lista ainda não têm custo definido
+// Nome de cada material dentro do inventário
+const ITEM_DO_INVENTARIO: Record<Material, string> = {
+  pedra: "pedra", ferro: "minerioDeferro", palha: "palha", pregos: "pregos", tabuas: "tabuas",
+};
+
 const CUSTOS: Partial<Record<string, Record<Material, number>>> = {
   Mercado: custo(200, 40, 200, 110, 30),
   Prefeitura: custo(250, 50, 200, 150, 75),
@@ -380,6 +386,8 @@ export const MundoReinos: React.FC<Props> = ({
   onSelectRegiao,
   regiaoSelecionadaId,
   paineis = {},
+  estoque,
+  onDoar,
   atividade,
   aoAbrirPainel,
   onColetar,
@@ -394,11 +402,13 @@ export const MundoReinos: React.FC<Props> = ({
   const [menuAberto, setMenuAberto]= useState(true);
   const [AbaAtiva, setAbaAtiva] = useState<string | null>(null);
   // nível de cada construção, por capital. Ex.: niveis["Capital de Koraxia|Mercado"]
-  const [niveis, setNiveis] = usarSalvo<Record<string, number>>("reinos_niveis", {});
-  const [doado, setDoado] = usarSalvo<Record<string, number>>("reinos_doado", {});
+  const [niveis, setNiveis] = usarSalvo<Record<string, number>>("reinos_niveis_v2", {});
+  const [doado, setDoado] = usarSalvo<Record<string, number>>("reinos_doado_v2", {});
   const [cobres, setCobres] = usarSalvo("reinos_cobres", 0);
-  // armazém provisório, até ligar ao inventário do jogador
-  const [armazem, setArmazem] = usarSalvo<Record<Material, number>>("reinos_armazem", custo(100, 50, 100, 100, 50));
+
+  const [dentro, setDentro] = useState<string | null>(null);
+  const noInventario = (mat: Material) =>
+    Math.max(0, Math.floor(Number((estoque as Record<string, unknown> | undefined)?.[ITEM_DO_INVENTARIO[mat]] ?? 0)) || 0);
   const [canteiro, setCanteiro] = useState<string | null>(null);
   const [capitalAberta, setCapitalAberta] = useState<{ nome: string; regiao: string } | null>(null);
   const [modo, setModo] = useState<"politico" | "recursos">("politico");
@@ -1327,27 +1337,14 @@ export const MundoReinos: React.FC<Props> = ({
                     <p style={{ margin: "4px 0 8px", fontSize: 13, color: "#C5B38E" }}>{descricao}</p>
                     <button
                       type="button"
-                      onClick={() => setCanteiro(nome)}
+                      onClick={() => (nivel >= 1 ? setDentro(nome) : setCanteiro(nome))}
                       style={{
-                        display: "block", width: "100%", marginBottom: 6, background: "#873D2B", color: "#FFF0CF",
-                        border: "1px solid #D6B36A", borderRadius: 6, padding: "8px 10px", cursor: "pointer",
+                        display: "block", width: "100%", background: nivel >= 1 ? "#4F6B35" : "#873D2B",
+                        color: "#FFF0CF", border: "1px solid #D6B36A", borderRadius: 6, padding: "8px 10px", cursor: "pointer",
                       }}
                     >
-                      Conferir canteiro
+                      {nivel >= 1 ? "Entrar" : "Conferir canteiro"}
                     </button>
-                    {/* botão provisório, só para testar a troca de imagem */}
-                    {!NIVEL_INICIAL[nome] && (
-                    <button
-                      type="button"
-                      onClick={() => setNiveis((n) => ({ ...n, [chave]: nivel ? 0 : 1 }))}
-                      style={{
-                        background: "#806039", color: "#FFF0CF", border: "1px solid #D6B36A",
-                        borderRadius: 6, padding: "6px 10px", cursor: "pointer", fontSize: 12,
-                      }}
-                    >
-                      {nivel ? "Voltar ao nível 0" : "Testar nível 1"}
-                    </button>
-                    )}
                   </div>
                 );
               })}
@@ -1355,18 +1352,42 @@ export const MundoReinos: React.FC<Props> = ({
           </div>
         </section>
       )}
+      {/* Interior da construção: a interface de cada uma entra aqui */}
+      {capitalAberta && dentro && (
+        <div
+          role="dialog"
+          aria-label={dentro}
+          style={{
+            position: "absolute", inset: 0, zIndex: 50, overflowY: "auto", background: "#20140C",
+            color: "#F3DFB6", fontFamily: "Georgia, serif", textAlign: "center", padding: 16,
+          }}
+        >
+          <h2>{dentro}</h2>
+          <p style={{ color: "#D4AF6A" }}>{capitalAberta.nome}</p>
+          <img src={IMAGENS_NIVEL_1[dentro] ?? imagemCanteiro} alt={dentro} style={{ width: "100%", maxWidth: 420, maxHeight: 300, objectFit: "contain" }} />
+          <p>Interface em preparação.</p>
+          <button
+            type="button"
+            onClick={() => setDentro(null)}
+            style={{ background: "#806039", color: "#FFF0CF", border: "1px solid #D6B36A", borderRadius: 6, padding: "10px 24px", cursor: "pointer" }}
+          >
+            Voltar
+          </button>
+        </div>
+      )}
+
       {/* Canteiro: doações para o próximo nível */}
-      {capitalAberta && canteiro && (() => {
+      {capitalAberta && canteiro && !(niveis[`${capitalAberta.nome}|${canteiro}`] >= 1) && (() => {
         const chave = `${capitalAberta.nome}|${canteiro}`;
         const nivel = Math.max(niveis[chave] ?? 0, NIVEL_INICIAL[canteiro] ?? 0);
         const tabela = CUSTOS[canteiro];
         const entregue = (mat: Material) => doado[`${chave}|${mat}`] ?? 0;
 
         function doar(mat: Material) {
-          if (!tabela) return;
-          const qtd = Math.min(armazem[mat], tabela[mat] - entregue(mat));
+          if (!tabela || !onDoar || nivel >= 1) return;
+          const qtd = Math.min(noInventario(mat), tabela[mat] - entregue(mat));
           if (qtd <= 0) return;
-          setArmazem((a) => ({ ...a, [mat]: a[mat] - qtd }));
+          onDoar(ITEM_DO_INVENTARIO[mat], qtd);
           setCobres((c) => c + qtd * PAGAMENTO[mat]);
           const completou = MATERIAIS.every((x) => entregue(x) + (x === mat ? qtd : 0) >= tabela[x]);
           setDoado((d) => {
@@ -1412,23 +1433,16 @@ export const MundoReinos: React.FC<Props> = ({
                     </div>
                     <progress max={tabela[mat]} value={entregue(mat)} style={{ width: "100%" }} />
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 12 }}>
-                      <span>{falta > 0 ? `Faltam ${falta} · você tem ${armazem[mat]}` : "Completo"}</span>
+                      <span>{falta > 0 ? `Faltam ${falta} · você tem ${noInventario(mat)}` : "Completo"}</span>
                       {falta > 0 && (
-                        <button type="button" style={botao} disabled={!armazem[mat]} onClick={() => doar(mat)}>
-                          Doar {Math.min(armazem[mat], falta)}
+                        <button type="button" style={botao} disabled={!onDoar || !noInventario(mat)} onClick={() => doar(mat)}>
+                          Doar {Math.min(noInventario(mat), falta)}
                         </button>
                       )}
                     </div>
                   </div>
                 );
               })}
-              <button
-                type="button"
-                style={{ ...botao, width: "100%", marginBottom: 6 }}
-                onClick={() => setArmazem((a) => MATERIAIS.reduce((r, x) => ({ ...r, [x]: a[x] + 100 }), a))}
-              >
-                +100 de cada (teste)
-              </button>
               <button type="button" style={{ ...botao, width: "100%" }} onClick={() => setCanteiro(null)}>
                 Fechar
               </button>
