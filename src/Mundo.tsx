@@ -9,11 +9,9 @@ import imagemMercado from './assets/Mercado.webp';
 import imagemEstabulo from './assets/Estabulo.webp';
 import imagemMuralha from './assets/Muralha.webp';
 import imagemBanco from './assets/Banco.webp';
+import imagemMacieira from './assets/Macieira.webp';
 import imagemQuartel from './assets/Quartel.webp';
 import imagemTaverna from './assets/Taverna.webp';
-import { SEGUNDO_CONTINENTE, REINOS_DO_SEGUNDO, MALTORIO, PONTA_NORTE, AVANCOS, entortarDivisa } from './SegundoContinente';
-import { TERCEIRO_CONTINENTE } from './TerceiroContinente';
-import { PONTES, margens } from './Pontes';
 
 export interface RegiaoInfo {
   id: string;
@@ -230,14 +228,8 @@ function ondular(pontos: [number, number][]): [number, number][] {
 
 // Área de cada ducado: parte da região mais próxima do nome dele.
 // Assim as divisas são sempre compartilhadas, sem buracos nem sobreposição.
-type Semente = { nome: string; sx: number; sy: number; peso: number };
-function areaDoDucado(
-  ducado: Semente,
-  vizinhos: Semente[],
-  caixa: [number, number][] = [[0, 0], [1000, 0], [1000, 700], [0, 700]],
-  ondula = true,
-) {
-  let pontos = caixa;
+function areaDoDucado(ducado: DucadoInfo, vizinhos: DucadoInfo[]) {
+  let pontos: [number, number][] = [[0, 0], [1000, 0], [1000, 700], [0, 700]];
   for (const outro of vizinhos) {
     if (outro.nome === ducado.nome) continue;
     const dx = outro.sx - ducado.sx;
@@ -258,137 +250,26 @@ function areaDoDucado(
     });
     pontos = novos;
   }
-  return (ondula ? ondular(pontos) : pontos).map((ponto) => ponto.join(",")).join(" ");
+  return ondular(pontos).map((ponto) => ponto.join(",")).join(" ");
 }
 
 // Novos continentes, nas mesmas coordenadas do mapa (x cresce para leste, y para o sul)
-function costa(
-  cx: number, cy: number, rx: number, ry: number, fase: number,
-  ajustar: (p: [number, number]) => [number, number] = (p) => p,
-) {
+function costa(cx: number, cy: number, rx: number, ry: number, fase: number) {
   const pontos = Array.from({ length: 90 }, (_, i): [number, number] => {
     const a = (i / 90) * Math.PI * 2;
     const r = 1 + 0.11 * Math.sin(3 * a + fase) + 0.07 * Math.sin(7 * a + 2 * fase) + 0.03 * Math.sin(17 * a);
-    return ajustar([cx + rx * r * Math.cos(a), cy + ry * r * Math.sin(a)]);
+    return [cx + rx * r * Math.cos(a), cy + ry * r * Math.sin(a)];
   });
   return "M " + ondular(pontos).map((p) => p.join(",")).join(" L ") + " Z";
 }
 
-type ContinenteExtra = {
-  nome: string;
-  x: number;
-  y: number;
-  rx: number;
-  ry: number;
-  fase: number;
-  ajustarLitoral?: (p: [number, number]) => [number, number]; // opcional
-};
-const CONTINENTES_EXTRAS: ContinenteExtra[] = [SEGUNDO_CONTINENTE, TERCEIRO_CONTINENTE];
-const OUTROS_CONTINENTES = CONTINENTES_EXTRAS.map((c) => ({
-  ...c,
-  d: costa(c.x, c.y, c.rx, c.ry, c.fase, c.ajustarLitoral),
-}));
-
-// Pontes de terra: a área preenchida e as duas margens (linhas abertas)
-const linha = (pontos: [number, number][]) => "M " + pontos.map((p) => p.join(",")).join(" L ");
-// ondula uma linha aberta, descartando o trecho de volta ao início
-function ondularAberta(pontos: [number, number][]) {
-  const a = pontos[pontos.length - 1];
-  const b = pontos[0];
-  const volta = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 4));
-  const curvos = ondular(pontos);
-  return curvos.slice(0, curvos.length - volta + 1);
-}
-const PONTES_DE_TERRA = PONTES.map((ponte) => {
-  const [a, b] = margens(ponte);
-  return {
-    nome: ponte.nome,
-    area: linha(ondular([...a, ...[...b].reverse()])) + " Z",
-    bordas: [linha(ondularAberta(a)), linha(ondularAberta(b))],
-  };
-});
-
-// Territórios do segundo continente (sementes convertidas para as coordenadas do mapa)
-const SEMENTES_DO_SEGUNDO = REINOS_DO_SEGUNDO.map((r) => ({
-  ...r,
-  sx: SEGUNDO_CONTINENTE.x + r.sx,
-  sy: SEGUNDO_CONTINENTE.y + r.sy,
-}));
-const CAIXA_DO_SEGUNDO: [number, number][] = (() => {
-  const { x, y, rx, ry } = SEGUNDO_CONTINENTE;
-  const [x0, x1, y0, y1] = [x - rx * 1.4, x + rx * 1.4, y - ry * 1.4, y + ry * 1.4];
-  return [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
-})();
-const areaNoSegundo = (semente: Semente, caixa: [number, number][]) =>
-  areaDoDucado(semente, SEMENTES_DO_SEGUNDO, caixa)
-    .split(" ")
-    .map((par) => entortarDivisa(par.split(",").map(Number) as [number, number]).join(","))
-    .join(" ");
-const AREAS_DO_SEGUNDO = SEMENTES_DO_SEGUNDO.map((r) => ({
-  ...r,
-  area: areaNoSegundo(r, CAIXA_DO_SEGUNDO),
-}));
-// Maltório: a parte de cada vizinho que fica a sudoeste da linha de corte
-const PARTES_DE_MALTORIO = MALTORIO.cortes.map(({ de, corte }) => {
-  const { x, y } = SEGUNDO_CONTINENTE;
-  const [x0, y1] = [CAIXA_DO_SEGUNDO[3][0], CAIXA_DO_SEGUNDO[3][1]];
-  const t = corte + x - y; // linha x - y = t
-  const semente = SEMENTES_DO_SEGUNDO.find((r) => r.nome === de)!;
-  return areaNoSegundo(semente, [[x0, x0 - t], [y1 + t, y1], [x0, y1]]);
-});
-// Países formados por mais de um pedaço, desenhados sem divisa entre eles
-const semente = (nome: string) => SEMENTES_DO_SEGUNDO.find((r) => r.nome === nome)!;
-const pais = (nome: string) => AREAS_DO_SEGUNDO.find((r) => r.nome === nome)!;
-// Huntario termina na linha da ponta norte; o que fica acima é de Alstramund
-const [ACIMA_DA_LINHA, ABAIXO_DA_LINHA] = (() => {
-  const { x, y } = SEGUNDO_CONTINENTE;
-  const [oeste, norte] = CAIXA_DO_SEGUNDO[0];
-  const [leste, sul] = CAIXA_DO_SEGUNDO[2];
-  const linha = PONTA_NORTE.linha.map(([dx, dy]): [number, number] => [x + dx, y + dy]);
-  const primeiro = linha[0][1];
-  const ultimo = linha[linha.length - 1][1];
-  const completa: [number, number][] = [[oeste, primeiro], ...linha, [leste, ultimo]];
-  const origem = semente(PONTA_NORTE.de);
-  return [
-    areaNoSegundo(origem, [[oeste, norte], [leste, norte], ...[...completa].reverse()]),
-    areaNoSegundo(origem, [...completa, [leste, sul], [oeste, sul]]),
-  ];
-})();
-// mantém só a parte do polígono em que a*x + b*y <= c (relativo ao centro)
-function recortar(pontos: [number, number][], [a, b, c]: number[]) {
-  const lado = ([x, y]: [number, number]) =>
-    a * (x - SEGUNDO_CONTINENTE.x) + b * (y - SEGUNDO_CONTINENTE.y) - c;
-  return pontos.flatMap((p, i) => {
-    const q = pontos[(i + 1) % pontos.length];
-    const lp = lado(p);
-    const lq = lado(q);
-    const saida: [number, number][] = lp <= 0 ? [p] : [];
-    if (lp * lq < 0) {
-      const t = lp / (lp - lq);
-      saida.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]);
-    }
-    return saida;
-  });
-}
-// faixa do vizinho que passa para o país que avançou
-function faixa({ para, de, avanco, limite }: (typeof AVANCOS)[number]) {
-  const maior = { ...semente(para), peso: semente(para).peso + avanco };
-  const alcance = areaDoDucado(maior, [maior, semente(de)], CAIXA_DO_SEGUNDO, false)
-    .split(" ")
-    .map((par) => par.split(",").map(Number) as [number, number]);
-  return areaNoSegundo(semente(de), recortar(alcance, limite));
-}
-const PAISES_EM_PEDACOS = [
-  ...AVANCOS.map((a) => ({
-    ...pais(a.para),
-    partes: [a.para === PONTA_NORTE.de ? ABAIXO_DA_LINHA : pais(a.para).area, faixa(a)],
-  })),
-  { ...pais(PONTA_NORTE.para), partes: [pais(PONTA_NORTE.para).area, ACIMA_DA_LINHA] },
-  { ...MALTORIO, partes: PARTES_DE_MALTORIO }, // por último, por cima do vizinho
+const OUTROS_CONTINENTES = [
+  { nome: "Segundo continente", x: 1600, y: -260, d: costa(1600, -260, 580, 390, 1) }, // nordeste, maior que Mir
+  { nome: "Terceiro continente", x: 1380, y: 500, d: costa(1380, 500, 260, 180, 4) }, // leste, menor que Mir
 ];
 
 type Props = {
-  estoque?: Partial<Record<Material, number>>;
+  estoque?: Record<string, unknown>; // ainda não usado: veja o armazém de teste
   paineis?: Record<string, React.ReactNode>;
   atividade?: string;
   aoAbrirPainel?: () => void;
@@ -405,22 +286,52 @@ const IMAGENS_NIVEL_1: Record<string, string> = {
   "Estábulo": imagemEstabulo,
   Muralhas: imagemMuralha,
   Banco: imagemBanco,
+  Macieira: imagemMacieira,
   Quartel: imagemQuartel,
   Tavernas: imagemTaverna,
 };
 
-// Custo do nível 1 (valores provisórios). O nível N custa N vezes isso.
-type Material = "madeira" | "pedra" | "ferro";
-const CUSTOS: Record<string, Record<Material, number>> = {
-  Prefeitura: { madeira: 20, pedra: 30, ferro: 5 },
-  Mercado: { madeira: 25, pedra: 15, ferro: 3 },
-  Quartel: { madeira: 20, pedra: 25, ferro: 12 },
-  Banco: { madeira: 15, pedra: 35, ferro: 10 },
-  Macieira: { madeira: 8, pedra: 2, ferro: 0 },
-  "Estábulo": { madeira: 30, pedra: 10, ferro: 4 },
-  Muralhas: { madeira: 15, pedra: 60, ferro: 15 },
-  Tavernas: { madeira: 25, pedra: 12, ferro: 2 },
+type Material = "pedra" | "ferro" | "palha" | "pregos" | "tabuas";
+const MATERIAIS: Material[] = ["pedra", "ferro", "palha", "pregos", "tabuas"];
+const NOMES: Record<Material, string> = { pedra: "Pedra", ferro: "Ferro", palha: "Palha", pregos: "Pregos", tabuas: "Tábuas" };
+// Pagamento do sistema, em cobres, por unidade doada
+const PAGAMENTO: Record<Material, number> = { pedra: 25, ferro: 40, palha: 5, pregos: 10, tabuas: 80 };
+
+const custo = (pedra: number, ferro: number, palha: number, pregos: number, tabuas: number) =>
+  ({ pedra, ferro, palha, pregos, tabuas });
+// Construções fora desta lista ainda não têm custo definido
+const CUSTOS: Partial<Record<string, Record<Material, number>>> = {
+  Mercado: custo(200, 40, 200, 110, 30),
+  Prefeitura: custo(250, 50, 200, 150, 75),
+  "Estábulo": custo(60, 30, 200, 150, 75),
+  Quartel: custo(250, 80, 250, 200, 100),
+  Banco: custo(300, 100, 150, 240, 60),
+  Muralhas: custo(1000, 150, 100, 100, 50),
+  "Guilda dos Ofícios": custo(300, 80, 200, 160, 80),
 };
+
+// Guarda o progresso no navegador
+function usarSalvo<V>(chave: string, inicial: V) {
+  const [valor, setValor] = useState<V>(() => {
+    try {
+      const salvo = localStorage.getItem(chave);
+      return salvo ? (JSON.parse(salvo) as V) : inicial;
+    } catch {
+      return inicial;
+    }
+  });
+  React.useEffect(() => {
+    try {
+      localStorage.setItem(chave, JSON.stringify(valor));
+    } catch {
+      // sem armazenamento, segue só na memória
+    }
+  }, [chave, valor]);
+  return [valor, setValor] as const;
+}
+
+// Construções que já começam prontas
+const NIVEL_INICIAL: Partial<Record<string, number>> = { Macieira: 1 };
 
 const CONSTRUCOES_DA_CAPITAL: [string, string][] = [
   ["Prefeitura", "Administração da cidade."],
@@ -431,13 +342,13 @@ const CONSTRUCOES_DA_CAPITAL: [string, string][] = [
   ["Estábulo", "Compra e venda de animais."],
   ["Muralhas", "Proteção da cidade."],
   ["Tavernas", "Descanso e encontro dos viajantes."],
+  ["Guilda dos Ofícios", "Reúne os artesãos e seus ofícios."],
 ];
 
 export const MundoReinos: React.FC<Props> = ({
   onSelectRegiao,
   regiaoSelecionadaId,
   paineis = {},
-  estoque = {},
   atividade,
   aoAbrirPainel,
   onColetar,
@@ -448,13 +359,15 @@ export const MundoReinos: React.FC<Props> = ({
   const [dragging, setDragging] = useState(false);
   const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
   const [painelRegiao, setPainelRegiao] = useState<RegiaoInfo | null>(null);
-  // reinos do segundo continente e territórios neutros
-  const [painelOutro, setPainelOutro] = useState<{ nome: string; detalhe: string } | null>(null);
   const [painelDucado, setPainelDucado] = useState<{ nome: string; regiao: string } | null>(null);
   const [menuAberto, setMenuAberto]= useState(true);
   const [AbaAtiva, setAbaAtiva] = useState<string | null>(null);
   // nível de cada construção, por capital. Ex.: niveis["Capital de Koraxia|Mercado"]
-  const [niveis, setNiveis] = useState<Record<string, number>>({});
+  const [niveis, setNiveis] = usarSalvo<Record<string, number>>("reinos_niveis", {});
+  const [doado, setDoado] = usarSalvo<Record<string, number>>("reinos_doado", {});
+  const [cobres, setCobres] = usarSalvo("reinos_cobres", 0);
+  // armazém provisório, até ligar ao inventário do jogador
+  const [armazem, setArmazem] = usarSalvo<Record<Material, number>>("reinos_armazem", custo(100, 50, 100, 100, 50));
   const [canteiro, setCanteiro] = useState<string | null>(null);
   const [capitalAberta, setCapitalAberta] = useState<{ nome: string; regiao: string } | null>(null);
   const [modo, setModo] = useState<"politico" | "recursos">("politico");
@@ -462,9 +375,9 @@ export const MundoReinos: React.FC<Props> = ({
   const [inclinacao, setInclinacao] = useState(90);
   // GLOBO: offset.x é a longitude e offset.y a latitude que estão no centro da tela
   const rad = Math.PI / 180;
-  const RAIO = 480; // 1,5x
-  const GRAUS = 0.05; // graus por unidade do mapa
-  const TERRITORIO = 1.68; // 1,5x // tamanho das terras
+  const RAIO = 320;
+  const GRAUS = 0.075; // graus por unidade do mapa
+  const TERRITORIO = 1.12; // tamanho das terras
   function projetar(mx: number, my: number): [number, number, number] {
     const x = 500 + (mx - 500) * TERRITORIO;
     const y = 350 + (my - 350) * TERRITORIO;
@@ -538,7 +451,7 @@ export const MundoReinos: React.FC<Props> = ({
       if (Math.hypot(dx, dy) < 5) return;
       event.currentTarget.setPointerCapture(event.pointerId);
     }
-    const passo = (formato === "plano" ? 0.12 : 0.2) / zoom;
+    const passo = (formato === "plano" ? 0.18 : 0.3) / zoom;
     const vertical = formato === "plano" ? dy / Math.sin(inclinacao * rad) : dy;
     setOffset((o) => ({ x: o.x - dx * passo, y: Math.max(-80, Math.min(80, o.y + vertical * passo)) }));
     setDragStart({ x: event.clientX, y: event.clientY });
@@ -552,13 +465,11 @@ export const MundoReinos: React.FC<Props> = ({
     aoAbrirPainel?.();
     setPainelRegiao(null);
     setPainelDucado(null);
-    setPainelOutro(null);
     setAbaAtiva((atual) => (atual === nome && !manterAberta ? null : nome));
   }
 
   function selectRegion(region: RegiaoInfo) {
     setPainelDucado(null);
-    setPainelOutro(null);
     setPainelRegiao(region);
     setRegiaoAberta(region.id);
     onSelectRegiao?.(region);
@@ -566,15 +477,7 @@ export const MundoReinos: React.FC<Props> = ({
 
   function selectDucado(nome: string, regiao: string) {
     setPainelRegiao(null);
-    setPainelOutro(null);
     setPainelDucado({ nome, regiao });
-  }
-
-  function selectOutro(nome: string, detalhe: string) {
-    setPainelRegiao(null);
-    setPainelDucado(null);
-    setRegiaoAberta(null);
-    setPainelOutro({ nome, detalhe });
   }
 
   return (
@@ -781,7 +684,7 @@ export const MundoReinos: React.FC<Props> = ({
               <stop offset="35%" stopColor="white" />
               <stop offset="100%" stopColor="black" />
             </radialGradient>
-            <mask id="manchas-terra" maskUnits="userSpaceOnUse" x="-3000" y="-3000" width="7000" height="6700">
+            <mask id="manchas-terra" maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="700">
               {/* poucas manchas, junto de pedreiras e minas */}
               {JAZIDAS.map(({ x, y }) => (
                 <ellipse key={`${x}-${y}`} transform={T(x, y)} rx="40" ry="32" fill="url(#suave)" />
@@ -802,9 +705,9 @@ export const MundoReinos: React.FC<Props> = ({
             </radialGradient>
             {formato === "globo" ? (
               <>
-                <circle cx="500" cy="350" r="491" fill="#8FC3C6" opacity="0.25" />
-                <circle cx="500" cy="350" r="480" fill="#2F6079" stroke="#8FB9C6" />
-                <circle cx="500" cy="350" r="480" fill="url(#ondas)" />
+                <circle cx="500" cy="350" r="327" fill="#8FC3C6" opacity="0.25" />
+                <circle cx="500" cy="350" r="320" fill="#2F6079" stroke="#8FB9C6" />
+                <circle cx="500" cy="350" r="320" fill="url(#ondas)" />
               </>
             ) : (
               true && (
@@ -815,15 +718,6 @@ export const MundoReinos: React.FC<Props> = ({
               )
             )}
             <g>
-            {/* Águas rasas em volta das pontes */}
-            {PONTES_DE_TERRA.map((p) => (
-              <g key={p.nome} fill="none" stroke="#8FC3C6" strokeLinejoin="round">
-                {p.bordas.map((borda, i) => (
-                  <path key={i} d={G(borda)} strokeWidth="20.7" opacity="0.3" />
-                ))}
-              </g>
-            ))}
-
             {/* Outros continentes */}
             {OUTROS_CONTINENTES.map((c) => (
               <g key={c.nome}>
@@ -832,75 +726,8 @@ export const MundoReinos: React.FC<Props> = ({
               </g>
             ))}
 
-            {/* Reinos do segundo continente */}
-            <clipPath id="segundo-clip">
-              <path d={G(OUTROS_CONTINENTES[0].d)} />
-            </clipPath>
-            <g clipPath="url(#segundo-clip)">
-              {AREAS_DO_SEGUNDO.map((r) => (
-                <polygon
-                  key={r.nome}
-                  points={G(r.area)}
-                  fill={modo === "politico" ? r.cor : "transparent"}
-                  fillOpacity={painelOutro?.nome === r.titulo ? 0.75 : hoveredId === r.nome ? 0.65 : 0.5}
-                  stroke="#2B2723"
-                  strokeWidth="3.6"
-                  strokeLinejoin="round"
-                  style={{ cursor: "pointer" }}
-                  onClick={() => selectOutro(r.titulo, SEGUNDO_CONTINENTE.nome)}
-                  onMouseEnter={() => setHoveredId(r.nome)}
-                  onMouseLeave={() => setHoveredId(null)}
-                />
-              ))}
-              {/* primeiro o contorno; o preenchimento cobre a emenda entre os pedaços */}
-              {PAISES_EM_PEDACOS.map((pais) => (
-                <g
-                  key={pais.nome}
-                  style={{ cursor: "pointer" }}
-                  onClick={() => selectOutro(pais.titulo, SEGUNDO_CONTINENTE.nome)}
-                  onMouseEnter={() => setHoveredId(pais.nome)}
-                  onMouseLeave={() => setHoveredId(null)}
-                >
-                  {pais.partes.map((area, i) => (
-                    <polygon key={i} points={G(area)} fill="none" stroke="#2B2723" strokeWidth="7.2" strokeLinejoin="round" />
-                  ))}
-                  {pais.partes.map((area, i) => (
-                    <polygon key={i} points={G(area)} fill="url(#grama)" stroke="url(#grama)" strokeWidth="1" />
-                  ))}
-                  {modo === "politico" && (
-                    <g opacity={painelOutro?.nome === pais.titulo ? 0.75 : hoveredId === pais.nome ? 0.65 : 0.5}>
-                      {pais.partes.map((area, i) => (
-                        <polygon key={i} points={G(area)} fill={pais.cor} stroke={pais.cor} strokeWidth="1" />
-                      ))}
-                    </g>
-                  )}
-                </g>
-              ))}
-            </g>
-            <path d={G(OUTROS_CONTINENTES[0].d)} fill="none" stroke="#1E1B18" strokeWidth="2.2" />
-            {[...AREAS_DO_SEGUNDO, MALTORIO].map((r) => (
-              <text
-                key={r.nome}
-                transform={T(SEGUNDO_CONTINENTE.x + r.label[0], SEGUNDO_CONTINENTE.y + r.label[1])}
-                textAnchor="middle"
-                fontSize="44"
-                fontWeight="bold"
-                fontFamily="Georgia, serif"
-                fill="#F2DFB5"
-                stroke="#29251F"
-                strokeWidth="7"
-                paintOrder="stroke"
-                style={{ pointerEvents: "none" }}
-              >
-                {r.nome}
-              </text>
-            ))}
-
             {/* Nomes dos continentes */}
-            {zoom < 3 && [
-              { nome: "Continente Mir", x: 500, y: 700 },
-              { nome: SEGUNDO_CONTINENTE.nome, x: SEGUNDO_CONTINENTE.x, y: SEGUNDO_CONTINENTE.y - 365 },
-            ].map((c) => (
+            {zoom < 3 && [{ nome: "Continente Mir", x: 500, y: 700 }].map((c) => (
               <text
                 key={c.nome}
                 transform={T(c.x, c.y)}
@@ -932,7 +759,7 @@ export const MundoReinos: React.FC<Props> = ({
             {detalhes && (
             <>
             <g clipPath="url(#continente-reinos-clip)">
-              <rect x="-3000" y="-3000" width="7000" height="6700" fill="url(#grama)" />
+              <rect width="1000" height="700" fill="url(#grama)" />
 
               {/* Territórios e seleção */}
               <g id="camada-regioes">
@@ -958,7 +785,7 @@ export const MundoReinos: React.FC<Props> = ({
               </g>
 
               {/* Camadas geográficas provisórias: refinaremos os traçados depois */}
-                            <rect x="-3000" y="-3000" width="7000" height="6700" fill="url(#terra)" mask="url(#manchas-terra)" opacity="0.85" style={{ pointerEvents: "none" }} />
+                            <rect width="1000" height="700" fill="url(#terra)" mask="url(#manchas-terra)" opacity="0.85" style={{ pointerEvents: "none" }} />
 
               {/* Ducados: área clicável e divisas */}
               {REGIOES_REINOS.filter((reg) => mostrarDucados || reg.id === activeRegionId).map((reg) => (
@@ -967,8 +794,8 @@ export const MundoReinos: React.FC<Props> = ({
                     <path d={G(CAMINHOS_REGIOES[reg.id])} />
                   </clipPath>
                   {/* Recorta o círculo da capital: as divisas dos ducados param na borda dele */}
-                  <mask id={`fora-capital-${reg.id}`} maskUnits="userSpaceOnUse" x="-3000" y="-3000" width="7000" height="6700">
-                    <rect x="-3000" y="-3000" width="7000" height="6700" fill="white" />
+                  <mask id={`fora-capital-${reg.id}`} maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="700">
+                    <rect width="1000" height="700" fill="white" />
                     <circle transform={T(CAPITAIS[reg.id].x, CAPITAIS[reg.id].y)} r="26" fill="black" />
                   </mask>
                   <g clipPath={`url(#recorte-${reg.id})`} mask={`url(#fora-capital-${reg.id})`}>
@@ -1195,48 +1022,13 @@ export const MundoReinos: React.FC<Props> = ({
             <path d={G(CONTORNO_EXTERNO)} fill="none" stroke="#1E1B18" strokeWidth="2.2" strokeLinejoin="round" />
             </>
             )}
-
-            {/* Pontes de terra: desenhadas por último, para emendar nos litorais */}
-            <g>
-              {/* a ponte para na linha do litoral, que vira a divisa com o território neutro */}
-              <mask id="emenda" maskUnits="userSpaceOnUse" x="-5000" y="-5000" width="11000" height="11000">
-                <rect x="-5000" y="-5000" width="11000" height="11000" fill="white" />
-                {[CONTORNO_EXTERNO, ...OUTROS_CONTINENTES.map((c) => c.d)].map((d, i) => (
-                  <path key={i} d={G(d)} fill="black" stroke="black" strokeWidth="2.2" />
-                ))}
-              </mask>
-              {/* as margens só aparecem sobre o mar */}
-              <mask id="so-no-mar" maskUnits="userSpaceOnUse" x="-5000" y="-5000" width="11000" height="11000">
-                <rect x="-5000" y="-5000" width="11000" height="11000" fill="white" />
-                {[CONTORNO_EXTERNO, ...OUTROS_CONTINENTES.map((c) => c.d)].map((d, i) => (
-                  <path key={i} d={G(d)} fill="black" />
-                ))}
-              </mask>
-              {PONTES_DE_TERRA.map((p) => (
-                <g key={p.nome}>
-                  <g
-                    mask="url(#emenda)"
-                    style={{ cursor: "pointer" }}
-                    onClick={() => selectOutro(p.nome, "Território neutro: não pertence a nenhum reino")}
-                  >
-                    <path d={G(p.area)} fill="url(#grama)" />
-                    {modo === "politico" && <path d={G(p.area)} fill="#C8C2B4" fillOpacity="0.7" />}
-                  </g>
-                  <g mask="url(#so-no-mar)" style={{ pointerEvents: "none" }} fill="none" stroke="#1E1B18" strokeWidth="2.2">
-                    {p.bordas.map((borda, i) => (
-                      <path key={i} d={G(borda)} />
-                    ))}
-                  </g>
-                </g>
-              ))}
-            </g>
             </g>
           </g>
         </svg>
       </div>
 
       {/* Informações da região ou do ducado */}
-      {(painelRegiao || painelDucado || painelOutro) && (
+      {(painelRegiao || painelDucado) && (
         <section
           style={{
             position: "absolute", left: 12, right: 76, bottom: 56, maxWidth: 360, zIndex: 25,
@@ -1249,7 +1041,6 @@ export const MundoReinos: React.FC<Props> = ({
             onClick={() => {
               setPainelRegiao(null);
               setPainelDucado(null);
-              setPainelOutro(null);
               setRegiaoAberta(null);
             }}
             style={{ float: "right", background: "none", border: "none", color: "inherit", fontSize: 20, cursor: "pointer" }}
@@ -1257,11 +1048,9 @@ export const MundoReinos: React.FC<Props> = ({
           >
             ×
           </button>
-          <strong style={{ color: "#E4C990" }}>{painelOutro?.nome ?? painelDucado?.nome ?? painelRegiao?.nome}</strong>
+          <strong style={{ color: "#E4C990" }}>{painelDucado?.nome ?? painelRegiao?.nome}</strong>
           <div style={{ fontSize: 13 }}>
-            {painelOutro
-              ? painelOutro.detalhe
-              : painelDucado
+            {painelDucado
               ? painelDucado.nome.startsWith("Capital")
                 ? "Território da capital, separado dos ducados"
                 : `Ducado de ${painelDucado.regiao}`
@@ -1487,7 +1276,7 @@ export const MundoReinos: React.FC<Props> = ({
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 12 }}>
               {CONSTRUCOES_DA_CAPITAL.map(([nome, descricao]) => {
                 const chave = `${capitalAberta.nome}|${nome}`;
-                const nivel = niveis[chave] ?? 0;
+                const nivel = Math.max(niveis[chave] ?? 0, NIVEL_INICIAL[nome] ?? 0);
                 const pronta = nivel >= 1 ? IMAGENS_NIVEL_1[nome] : undefined;
                 return (
                   <div
@@ -1516,6 +1305,7 @@ export const MundoReinos: React.FC<Props> = ({
                       Conferir canteiro
                     </button>
                     {/* botão provisório, só para testar a troca de imagem */}
+                    {!NIVEL_INICIAL[nome] && (
                     <button
                       type="button"
                       onClick={() => setNiveis((n) => ({ ...n, [chave]: nivel ? 0 : 1 }))}
@@ -1526,6 +1316,7 @@ export const MundoReinos: React.FC<Props> = ({
                     >
                       {nivel ? "Voltar ao nível 0" : "Testar nível 1"}
                     </button>
+                    )}
                   </div>
                 );
               })}
@@ -1533,17 +1324,32 @@ export const MundoReinos: React.FC<Props> = ({
           </div>
         </section>
       )}
-      {/* Canteiro: o que falta para o próximo nível */}
+      {/* Canteiro: doações para o próximo nível */}
       {capitalAberta && canteiro && (() => {
-        const nivel = niveis[`${capitalAberta.nome}|${canteiro}`] ?? 0;
-        const proximo = nivel + 1;
-        const itens = (["madeira", "pedra", "ferro"] as const)
-          .map((material) => {
-            const preciso = CUSTOS[canteiro][material] * proximo;
-            const tem = estoque[material] ?? 0;
-            return { material, preciso, tem, falta: Math.max(0, preciso - tem) };
-          })
-          .filter((item) => item.preciso > 0);
+        const chave = `${capitalAberta.nome}|${canteiro}`;
+        const nivel = Math.max(niveis[chave] ?? 0, NIVEL_INICIAL[canteiro] ?? 0);
+        const tabela = CUSTOS[canteiro];
+        const entregue = (mat: Material) => doado[`${chave}|${mat}`] ?? 0;
+
+        function doar(mat: Material) {
+          if (!tabela) return;
+          const qtd = Math.min(armazem[mat], tabela[mat] - entregue(mat));
+          if (qtd <= 0) return;
+          setArmazem((a) => ({ ...a, [mat]: a[mat] - qtd }));
+          setCobres((c) => c + qtd * PAGAMENTO[mat]);
+          const completou = MATERIAIS.every((x) => entregue(x) + (x === mat ? qtd : 0) >= tabela[x]);
+          setDoado((d) => {
+            const novo = { ...d, [`${chave}|${mat}`]: entregue(mat) + qtd };
+            if (completou) MATERIAIS.forEach((x) => delete novo[`${chave}|${x}`]);
+            return novo;
+          });
+          if (completou) setNiveis((n) => ({ ...n, [chave]: nivel + 1 }));
+        }
+
+        const botao = {
+          background: "#806039", color: "#FFF0CF", border: "1px solid #D6B36A",
+          borderRadius: 6, padding: "8px 10px", cursor: "pointer",
+        };
         return (
           <div
             role="dialog"
@@ -1554,33 +1360,45 @@ export const MundoReinos: React.FC<Props> = ({
             <div
               onClick={(e) => e.stopPropagation()}
               style={{
-                width: "100%", maxWidth: 380, maxHeight: "100%", overflowY: "auto", boxSizing: "border-box",
+                width: "100%", maxWidth: 400, maxHeight: "90vh", overflowY: "auto", boxSizing: "border-box",
                 background: "#2D1A0E", border: "2px solid #B08A47", borderRadius: 10, padding: 16,
                 color: "#F3DFB6", fontFamily: "Georgia, serif",
               }}
             >
-              <img src={imagemCanteiro} alt="Canteiro de obras" style={{ width: "100%", height: 170, objectFit: "contain" }} />
+              <img src={imagemCanteiro} alt="Canteiro de obras" style={{ width: "100%", height: 140, objectFit: "contain" }} />
               <h3 style={{ margin: "8px 0 2px" }}>{canteiro}</h3>
               <p style={{ margin: "0 0 10px", fontSize: 13, color: "#D4AF6A" }}>
-                Nível {nivel} → nível {proximo}
+                Nível {nivel} → nível {nivel + 1} · Seus cobres: {cobres.toLocaleString("pt-BR")}
               </p>
-              {itens.map((item) => (
-                <div key={item.material} style={{ marginBottom: 10 }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", textTransform: "capitalize" }}>
-                    <span>{item.material}</span>
-                    <span>{Math.min(item.tem, item.preciso)} / {item.preciso}</span>
+              {!tabela && <p>Custo ainda não definido.</p>}
+              {tabela && MATERIAIS.map((mat) => {
+                const falta = tabela[mat] - entregue(mat);
+                return (
+                  <div key={mat} style={{ marginBottom: 10 }}>
+                    <div style={{ display: "flex", justifyContent: "space-between" }}>
+                      <span>{NOMES[mat]} ({PAGAMENTO[mat]} cobres/un.)</span>
+                      <span>{entregue(mat)} / {tabela[mat]}</span>
+                    </div>
+                    <progress max={tabela[mat]} value={entregue(mat)} style={{ width: "100%" }} />
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 12 }}>
+                      <span>{falta > 0 ? `Faltam ${falta} · você tem ${armazem[mat]}` : "Completo"}</span>
+                      {falta > 0 && (
+                        <button type="button" style={botao} disabled={!armazem[mat]} onClick={() => doar(mat)}>
+                          Doar {Math.min(armazem[mat], falta)}
+                        </button>
+                      )}
+                    </div>
                   </div>
-                  <progress max={item.preciso} value={item.tem} style={{ width: "100%" }} />
-                  <div style={{ fontSize: 12, color: item.falta ? "#E8A08A" : "#A9D18E" }}>
-                    {item.falta ? `Faltam ${item.falta}` : "Completo"}
-                  </div>
-                </div>
-              ))}
+                );
+              })}
               <button
                 type="button"
-                onClick={() => setCanteiro(null)}
-                style={{ width: "100%", background: "#806039", color: "#FFF0CF", border: "1px solid #D6B36A", borderRadius: 6, padding: 10, cursor: "pointer" }}
+                style={{ ...botao, width: "100%", marginBottom: 6 }}
+                onClick={() => setArmazem((a) => MATERIAIS.reduce((r, x) => ({ ...r, [x]: a[x] + 100 }), a))}
               >
+                +100 de cada (teste)
+              </button>
+              <button type="button" style={{ ...botao, width: "100%" }} onClick={() => setCanteiro(null)}>
                 Fechar
               </button>
             </div>
