@@ -235,8 +235,12 @@ function ondular(pontos: [number, number][]): [number, number][] {
 
 // Área de cada ducado: parte da região mais próxima do nome dele.
 // Assim as divisas são sempre compartilhadas, sem buracos nem sobreposição.
-function areaDoDucado(ducado: DucadoInfo, vizinhos: DucadoInfo[]) {
-  let pontos: [number, number][] = [[0, 0], [1000, 0], [1000, 700], [0, 700]];
+function areaDoDucado(
+  ducado: DucadoInfo,
+  vizinhos: DucadoInfo[],
+  caixa: [number, number][] = [[0, 0], [1000, 0], [1000, 700], [0, 700]]
+) {
+  let pontos: [number, number][] = caixa;
   for (const outro of vizinhos) {
     if (outro.nome === ducado.nome) continue;
     const dx = outro.sx - ducado.sx;
@@ -307,31 +311,30 @@ function donoAstral(x: number, y: number): string {
   return dono;
 }
 
-// Reinos divididos em 5 estados: a capital e quatro ao redor
+// Reinos divididos: a capital no centro e quatro ducados ao redor.
+// angulo: direção de cada um a partir da capital (0 = leste, 90 = sul)
 const REINOS_DIVIDIDOS = [
   {
     reino: "Anis",
-    capital: "Anisto",
-    estados: {
-      Anisto: "Capital Anisto",
-      Lawrence: "Margrave Lawrence", // leste
-      Marvin: "Ducado Marvin", // norte
-      Valentino: "Margrave Valentino", // oeste
-      Corvinus: "Ducado Corvinus", // sul
-    },
-    pontos: { leste: "Lawrence", norte: "Marvin", oeste: "Valentino", sul: "Corvinus" },
+    capital: "Capital Anisto",
+    desvio: "oeste",
+    estados: [
+      { nome: "Margrave Lawrence", angulo: 15 },
+      { nome: "Ducado Marvin", angulo: -75 },
+      { nome: "Margrave Valentino", angulo: 180 },
+      { nome: "Ducado Corvinus", angulo: 90 },
+    ],
   },
   {
     reino: "Lunaris",
-    capital: "Lunavel",
-    estados: {
-      Lunavel: "Capital Lunavel",
-      Kaldor: "Ducado Kaldor", // leste
-      Valnaheim: "Ducado Valnaheim", // norte
-      Skjoldheim: "Ducado Skjoldheim", // oeste
-      Skadi: "Margrave Skadi", // sul
-    },
-    pontos: { leste: "Kaldor", norte: "Valnaheim", oeste: "Skjoldheim", sul: "Skadi" },
+    capital: "Capital Lunavel",
+    desvio: "costa",
+    estados: [
+      { nome: "Ducado Kaldor", angulo: 0 },
+      { nome: "Ducado Valnaheim", angulo: -90 },
+      { nome: "Ducado Skjoldheim", angulo: 180 },
+      { nome: "Margrave Skadi", angulo: 90 },
+    ],
   },
 ];
 
@@ -354,51 +357,6 @@ function montarAstral() {
       return dentro ? donoAstral(x, y) : "";
     })
   );
-  const emTerra = (x: number, y: number) => (x / SEGUNDO_CONTINENTE.rx) ** 2 + (y / SEGUNDO_CONTINENTE.ry) ** 2 < 1;
-  const somas: Record<string, [number, number, number]> = {};
-  for (const { reino, capital, pontos } of REINOS_DIVIDIDOS) {
-    const celulas: [number, number][] = [];
-    grade.forEach((linha, j) =>
-      linha.forEach((dono, i) => {
-        if (dono === reino && emTerra(px(i), py(j))) celulas.push([px(i), py(j)]);
-      })
-    );
-    const meio = (eixo: 0 | 1) => celulas.reduce((t, c) => t + c[eixo], 0) / celulas.length;
-    const cx = meio(0);
-    const cy = meio(1);
-    // largura e altura médias do reino, para os quatro estados ficarem equilibrados
-    const espalho = (eixo: 0 | 1, c: number) => Math.sqrt(celulas.reduce((t, p) => t + (p[eixo] - c) ** 2, 0) / celulas.length);
-    const larg = espalho(0, cx);
-    const alt = espalho(1, cy);
-    const raio = Math.sqrt((celulas.length * PASSO * PASSO) / 5 / Math.PI);
-    // centro da capital: Anisto vai para oeste; Lunavel vai em direção à costa
-    const distancia = Math.hypot(cx, cy);
-    const [capX, capY] = reino === "Anis" ? [cx - 34, cy] : [cx + (cx / distancia) * 42, cy + (cy / distancia) * 42];
-    grade.forEach((linha, j) =>
-      linha.forEach((dono, i) => {
-        if (dono !== reino) return;
-        const dx = px(i) - cx;
-        const dy = py(j) - cy;
-        const u = dx / larg;
-        const v = dy / alt;
-        let estado =
-          Math.abs(u) > Math.abs(v) ? (u > 0 ? pontos.leste : pontos.oeste) : v > 0 ? pontos.sul : pontos.norte;
-        if (reino === "Anis") {
-          // Marvin avança sobre o nordeste; o que Anisto deixou a leste é de Lawrence
-          if (v < 0 && u > 0 && u < -v * 1.7) estado = pontos.norte;
-          if (Math.hypot(dx, dy) < raio && dx > -34) estado = pontos.leste;
-        }
-        if (Math.hypot(px(i) - capX, py(j) - capY) < raio * 0.72) estado = capital;
-        linha[i] = `${reino}/${estado}`;
-        if (emTerra(px(i), py(j))) {
-          const s = (somas[estado] ??= [0, 0, 0]);
-          s[0] += px(i);
-          s[1] += py(j);
-          s[2] += 1;
-        }
-      })
-    );
-  }
   const areas: Record<string, string> = {};
   grade.forEach((linha, j) => {
     let inicio = 0;
@@ -445,22 +403,63 @@ function montarAstral() {
     x: SEGUNDO_CONTINENTE.x + r.label[0],
     y: SEGUNDO_CONTINENTE.y + r.label[1],
   }));
-  const estados = REINOS_DIVIDIDOS.flatMap(({ reino, capital, estados }) =>
-    Object.entries(estados).map(([chave, nome]) => {
-      const [sx, sy, n] = somas[chave] ?? [0, 0, 1];
-      const [dx, dy] = entortarDivisa([sx / n, sy / n]);
-      return {
-        chave,
-        nome,
-        reino,
-        capital: chave === capital,
-        d: areas[`${reino}/${chave}`] ?? "",
-        x: SEGUNDO_CONTINENTE.x + dx,
-        y: SEGUNDO_CONTINENTE.y + dy,
-      };
-    })
-  );
-  return { paises, divisas, estados };
+  // Mesmo método de Mir: ducados de áreas parecidas em volta de uma capital redonda
+  const divididos = REINOS_DIVIDIDOS.map(({ reino, capital, desvio, estados }) => {
+    const terra: [number, number][] = [];
+    grade.forEach((linha, j) =>
+      linha.forEach((dono, i) => {
+        if (dono !== reino) return;
+        const [x, y] = entortarDivisa([px(i), py(j)]);
+        if ((x / SEGUNDO_CONTINENTE.rx) ** 2 + (y / SEGUNDO_CONTINENTE.ry) ** 2 < 0.95)
+          terra.push([x + SEGUNDO_CONTINENTE.x, y + SEGUNDO_CONTINENTE.y]);
+      })
+    );
+    const media = (pontos: [number, number][], eixo: 0 | 1) => pontos.reduce((t, p) => t + p[eixo], 0) / pontos.length;
+    const cx = media(terra, 0);
+    const cy = media(terra, 1);
+    const fora = Math.hypot(cx - SEGUNDO_CONTINENTE.x, cy - SEGUNDO_CONTINENTE.y) || 1;
+    const centro = {
+      x: desvio === "oeste" ? cx - 24 : cx + ((cx - SEGUNDO_CONTINENTE.x) / fora) * 32,
+      y: desvio === "oeste" ? cy : cy + ((cy - SEGUNDO_CONTINENTE.y) / fora) * 32,
+    };
+    const raio = Math.sqrt((terra.length * PASSO * PASSO) / 5 / Math.PI) * 0.7;
+    const resto = terra.filter(([x, y]) => Math.hypot(x - centro.x, y - centro.y) > raio);
+    const alcance = Math.sqrt((terra.length * PASSO * PASSO) / Math.PI) * 0.65;
+    const ducados = estados.map(({ nome, angulo }) => {
+      const sx = centro.x + Math.cos((angulo * Math.PI) / 180) * alcance;
+      const sy = centro.y + Math.sin((angulo * Math.PI) / 180) * alcance;
+      return { nome, sx, sy, x: sx, y: sy, peso: 0 };
+    });
+    // ajusta os pesos até as quatro áreas ficarem parecidas
+    const alvo = resto.length / 4;
+    for (let volta = 0; volta < 260; volta++) {
+      const somas = ducados.map(() => [0, 0, 0]);
+      for (const [x, y] of resto) {
+        let melhor = 0;
+        let menor = Infinity;
+        ducados.forEach((d, i) => {
+          const valor = (x - d.sx) ** 2 + (y - d.sy) ** 2 - d.peso;
+          if (valor < menor) {
+            menor = valor;
+            melhor = i;
+          }
+        });
+        somas[melhor][0] += x;
+        somas[melhor][1] += y;
+        somas[melhor][2] += 1;
+      }
+      ducados.forEach((d, i) => {
+        const [tx, ty, n] = somas[i];
+        d.peso += (alvo - n) * (volta < 180 ? 6 : 2);
+        if (n) {
+          d.x = tx / n;
+          d.y = ty / n;
+        }
+      });
+    }
+    return { reino, capital: { nome: capital, ...centro, raio }, ducados };
+  });
+  return { paises, divisas, divididos };
 }
 
 const ASTRAL = montarAstral();
@@ -988,52 +987,81 @@ export const MundoReinos: React.FC<Props> = ({
                       <title>{pais.nome}</title>
                     </path>
                   ))}
-                  {/* estados de Anis: clicáveis */}
-                  {ASTRAL.estados.map((e) => (
-                    <path
-                      key={e.chave}
-                      d={G(e.d)}
-                      fill={e.capital ? "#D4AF6A" : "#F5E6BE"}
-                      fillOpacity={painelDucado?.nome === e.nome ? 0.45 : e.capital ? 0.25 : 0}
-                      style={{ cursor: "pointer" }}
-                      onClick={() => selectDucado(e.nome, e.reino)}
-                    >
-                      <title>{e.nome}</title>
-                    </path>
-                  ))}
+                  {/* ducados de Anis e Lunaris */}
+                  {mostrarDucados &&
+                    ASTRAL.divididos.map(({ reino, capital, ducados }) => (
+                      <g key={reino}>
+                        <clipPath id={`reino-${reino}`}>
+                          <path d={G(ASTRAL.paises.find((p) => p.nome === `Reino de ${reino}`)!.d)} />
+                        </clipPath>
+                        <mask id={`fora-${reino}`} maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="700">
+                          <rect width="1000" height="700" fill="white" />
+                          <circle transform={T(capital.x, capital.y)} r={capital.raio} fill="black" />
+                        </mask>
+                        <g clipPath={`url(#reino-${reino})`} mask={`url(#fora-${reino})`}>
+                          {ducados.map((d) => (
+                            <polygon
+                              key={d.nome}
+                              points={G(areaDoDucado(d, ducados, [[800, -700], [2200, -700], [2200, 350], [800, 350]]))}
+                              fill="#F5E6BE"
+                              fillOpacity={painelDucado?.nome === d.nome ? 0.35 : hoveredId === d.nome ? 0.18 : 0}
+                              stroke="#F2DFB5"
+                              strokeWidth="0.9"
+                              style={{ cursor: "pointer" }}
+                              onClick={() => selectDucado(d.nome, reino)}
+                              onMouseEnter={() => setHoveredId(d.nome)}
+                              onMouseLeave={() => setHoveredId(null)}
+                            />
+                          ))}
+                        </g>
+                        <circle
+                          transform={T(capital.x, capital.y)}
+                          r={capital.raio}
+                          fill={painelDucado?.nome === capital.nome ? "rgba(212,175,106,0.45)" : "transparent"}
+                          stroke="#FFD97A"
+                          strokeWidth="2"
+                          style={{ cursor: "pointer" }}
+                          onClick={() => selectDucado(capital.nome, reino)}
+                        />
+                      </g>
+                    ))}
                   <path d={G(ASTRAL.divisas)} fill="none" stroke="#F2DFB5" strokeWidth="1.4" strokeLinecap="round" />
                 </g>
                 <path d={G(OUTROS_CONTINENTES[0].d)} fill="none" stroke="#1E1B18" strokeWidth="2.2" />
-                {/* castelo da capital e nomes dos estados */}
-                {mostrarDucados && ASTRAL.estados.map((e) => (
-                  <g key={`rotulo-${e.chave}`} transform={T(e.x, e.y)}>
-                    {e.capital && (
-                      <image
-                        href={imagemCapital}
-                        x={-24}
-                        y={-42}
-                        width={48}
-                        height={54}
-                        style={{ cursor: "pointer" }}
-                        onClick={() => selectDucado(e.nome, e.reino)}
-                      />
-                    )}
-                    <text
-                      y={e.capital ? 26 : 0}
-                      textAnchor="middle"
-                      fontSize="15"
-                      fontWeight="bold"
-                      fontFamily="Georgia, serif"
-                      fill="#FFF0CF"
-                      stroke="#29251F"
-                      strokeWidth="3"
-                      paintOrder="stroke"
-                      style={{ pointerEvents: "none" }}
-                    >
-                      {e.capital ? e.chave : e.nome}
-                    </text>
-                  </g>
-                ))}
+                {/* castelos no centro de cada território, como em Mir */}
+                {mostrarDucados &&
+                  ASTRAL.divididos.flatMap(({ reino, capital, ducados }) =>
+                    [{ ...capital, regional: true }, ...ducados.map((d) => ({ ...d, regional: false }))].map((t) => (
+                      <g key={t.nome} transform={T(t.x, t.y)}>
+                        {/* os margraviados ficam sem castelo */}
+                        {!t.nome.startsWith("Margrave") && (
+                          <image
+                            href={t.regional ? imagemCapital : imagemCapitalDucado}
+                            x={t.regional ? -23 : -16}
+                            y={t.regional ? -38 : -26}
+                            width={t.regional ? 46 : 32}
+                            height={t.regional ? 52 : 36}
+                            style={{ cursor: "pointer" }}
+                            onClick={() => selectDucado(t.nome, reino)}
+                          />
+                        )}
+                        <text
+                          y={t.regional ? 26 : t.nome.startsWith("Margrave") ? 4 : 22}
+                          textAnchor="middle"
+                          fontSize="12"
+                          fontWeight="bold"
+                          fontFamily="Georgia, serif"
+                          fill="#FFF0CF"
+                          stroke="#29251F"
+                          strokeWidth="3"
+                          paintOrder="stroke"
+                          style={{ pointerEvents: "none" }}
+                        >
+                          {t.regional ? t.nome.replace("Capital ", "") : t.nome}
+                        </text>
+                      </g>
+                    ))
+                  )}
                 {/* de longe aparece o nome do reino; de perto, os dos estados */}
                 {ASTRAL.paises.filter((pais) => !(mostrarDucados && REINOS_DIVIDIDOS.some((r) => pais.nome === `Reino de ${r.reino}`))).map((pais) => (
                   <text
