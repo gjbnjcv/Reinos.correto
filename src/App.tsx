@@ -49,7 +49,6 @@ function carregarDados<T>(chave: string, inicial: T): T {
 
 function App() {
   const [pagina, setPagina] = React.useState('Inicio');
-  const [abaMundo, setAbaMundo] = React.useState('Personagem');
   const [localColeta, setLocalColeta] = React.useState('');
   const [personagem, setPersonagem] = React.useState<Personagem>(() => {
     const personagemCarregado = carregarDados('reinos_personagem', personagemInicial);
@@ -124,14 +123,6 @@ function App() {
           ? Minas.calcularTempoRestante(turnoMinas.terminaEm, agora)
           : 0;
 
-  const duracaoTotal = ocupadoSerraria
-    ? 20 * 60 * 1000
-    : ocupadoPedreira
-      ? 25 * 60 * 1000
-      : ocupadoMinas
-        ? 45 * 60 * 1000
-        : 1;
-
   const tempoFormatado = ocupadoSerraria
     ? Serraria.formatarTempoRestante(tempoRestante)
     : ocupadoPedreira
@@ -140,8 +131,6 @@ function App() {
         ? Minas.formatarTempoRestante(tempoRestante)
         : '';
 
-  const progresso = ocupado ? Math.max(0, Math.min(1, tempoRestante / duracaoTotal)) : 0;
-  const circunferencia = 2 * Math.PI * 34;
   // PÁGINA INICIAL DO REINOS
   if (pagina === 'Inicio') {
     return (
@@ -263,137 +252,14 @@ function App() {
     );
   }
 
-  // NAVEGAÇÃO PRINCIPAL
-  const botoes = ['Mundo', 'Entrar no mundo'];
-
   return (
-    <div
-      style={{
-        minHeight: '100vh',
-        background: '#49352D',
-        color: '#eee4ca',
-        fontFamily: 'Georgia, serif',
-        padding: '20px',
-        boxSizing: 'border-box'
-      }}
-    >
-      <header
-        style={{
-          textAlign: 'center',
-          borderBottom: '1px solid #B9822E',
-          paddingBottom: '20px'
-        }}
-      >
-        <h1 style={{ color: '#d6b36a', fontSize: '36px', letterSpacing: '6px' }}>REINOS</h1>
-        <p>Um mundo de fantasia medieval</p>
-
-        {/* RELÓGIO DE ATIVIDADE */}
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'center',
-            alignItems: 'center',
-            gap: '12px',
-            marginTop: '15px'
-          }}
-        >
-          <svg width="82" height="82" viewBox="0 0 82 82">
-            <circle cx="41" cy="41" r="34" fill="none" stroke="#51452e" strokeWidth="6" />
-            <circle
-              cx="41"
-              cy="41"
-              r="34"
-              fill="none"
-              stroke="#d6b36a"
-              strokeWidth="6"
-              strokeLinecap="round"
-              strokeDasharray={circunferencia}
-              strokeDashoffset={circunferencia * (1 - progresso)}
-              transform="rotate(-90 41 41)"
-            />
-            <text
-              x="41"
-              y="45"
-              textAnchor="middle"
-              fill="#eee4ca"
-              fontSize="13"
-              fontFamily="Arial"
-            >
-              {ocupado ? tempoFormatado : 'Livre'}
-            </text>
-          </svg>
-          <div style={{ textAlign: 'left' }}>
-            <strong>{ocupado ? 'Atividade em andamento' : 'Personagem livre'}</strong>
-            <p style={{ margin: '5px 0', fontSize: '13px' }}>
-              {ocupado ? 'Aguarde o término da atividade.' : 'Nenhuma atividade em andamento.'}
-            </p>
-          </div>
-        </div>
-      </header>
-
-      {/* NAVEGAÇÃO PRINCIPAL */}
-      <nav
-        style={{
-          display: 'flex',
-          flexWrap: 'wrap',
-          justifyContent: 'center',
-          gap: '8px',
-          margin: '20px 0'
-        }}
-      >
-        {botoes.map((botao) => (
-          <button
-            key={botao}
-            onClick={() => {
-              setPagina(botao);
-              setMensagemColeta('');
-            }}
-            style={{ ...estiloBotao, background: pagina === botao ? '#873D2B' : '#29291f' }}
-          >
-            {botao}
-          </button>
-        ))}
-      </nav>
-
-      <main style={{ maxWidth: '1200px' , margin: 'auto' }}>
-        <section
-          style={{
-            background: '#80603D',
-            border: '1px solid #665333',
-            borderRadius: '10px',
-            padding: '20px'
-          }}
-        >
-          <h2>{pagina}</h2>
-
-          {/* PÁGINA MUNDO */}
-          {pagina === 'Mundo' && (
-            <MundoReinos />
-          )}
-
-          {/* PÁGINA ENTRAR NO MUNDO */}
-          {pagina === 'Entrar no mundo' && (
-            <>
-              <p>Seu personagem e sua jornada.</p>
-
-              {/* NAVEGAÇÃO INTERNA */}
-              <nav style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', margin: '15px 0' }}>
-                {['Personagem', 'Inventário', 'Coletar'].map((aba) => (
-                  <button
-                    key={aba}
-                    onClick={() => {
-                      setAbaMundo(aba);
-                      setMensagemColeta('');
-                    }}
-                    style={{ ...estiloBotao, background: abaMundo === aba ? '#C99119' : '#171912' }}
-                  >
-                    {aba}
-                  </button>
-                ))}
-              </nav>
-
-              {/* PERSONAGEM */}
-              {abaMundo === 'Personagem' && (
+    <MundoReinos
+      estoque={inventario}
+      atividade={ocupado ? `Em atividade: ${tempoFormatado}` : 'Personagem livre'}
+      aoAbrirPainel={() => setMensagemColeta('')}
+      onColetar={(local) => setLocalColeta(local)}
+      paineis={{
+        Perfil: (
                 <div style={estiloGrade}>
                   <div>
                     <div style={estiloCard}>
@@ -401,8 +267,8 @@ function App() {
                         src={imagemPersonagem}
                         alt="Personagem"
                         style={{
-                          width: '300px',
-                          height: '500px',
+                          width: '100%',
+                          height: '260px',
                           objectFit: 'contain',
                         }}
                       />
@@ -427,10 +293,8 @@ function App() {
                     ))}
                   </div>
                 </div>
-              )}
-
-              {/* INVENTÁRIO */}
-              {abaMundo === 'Inventário' && (
+        ),
+        Bolsa: (
                 <div style={estiloGrade}>
                   <div style={estiloCard}>
                     <img
@@ -463,10 +327,8 @@ function App() {
                     <p>{calcularEspacoDisponivel(inventario).toFixed(2)} kg</p>
                   </div>
                 </div>
-              )}
-
-              {/* COLETAR */}
-              {abaMundo === 'Coletar' && (
+        ),
+        Recursos: (
                 <>
                   <h3>Locais de Coleta</h3>
 
@@ -488,8 +350,8 @@ function App() {
                             src={imagem}
                             alt={nome}
                             style={{
-                              width: '250px',
-                              height: '250px',
+                              width: '100%',
+                              height: '150px',
                               objectFit: 'cover',
                               borderRadius: '18px'
                             }}
@@ -604,16 +466,9 @@ function App() {
                     </div>
                   )}
                 </>
-              )}
-            </>
-          )}
-        </section>
-      </main>
-
-      <footer style={{ textAlign: 'center', marginTop: '30px' }}>
-        REINOS • Um novo mundo está nascendo
-      </footer>
-    </div>
+        )
+      }}
+    />
   );
 }
 
