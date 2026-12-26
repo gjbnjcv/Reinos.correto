@@ -1,4 +1,19 @@
 import React, { useMemo, useRef, useState } from "react";
+import imagemCapital from './assets/Capital.png';
+import imagemCapitalDucado from './assets/CapitalDucado.png';
+import imagemGrama from './assets/Grama.jpg';
+import imagemTerra from './assets/Terra.jpg';
+import imagemCanteiro from './assets/Canteiro.webp';
+import imagemPrefeitura from './assets/Prefeitura.webp';
+import imagemMercado from './assets/Mercado.webp';
+import imagemEstabulo from './assets/Estabulo.webp';
+import imagemMuralha from './assets/Muralha.webp';
+import imagemBanco from './assets/Banco.webp';
+import imagemQuartel from './assets/Quartel.webp';
+import imagemTaverna from './assets/Taverna.webp';
+import { SEGUNDO_CONTINENTE, REINOS_DO_SEGUNDO, MALTORIO, PONTA_NORTE, AVANCOS, entortarDivisa } from './SegundoContinente';
+import { TERCEIRO_CONTINENTE } from './TerceiroContinente';
+import { PONTES, margens } from './Pontes';
 
 export interface RegiaoInfo {
   id: string;
@@ -11,17 +26,20 @@ type DucadoInfo = {
   nome: string;
   x: number;
   y: number;
+  sx: number;
+  sy: number;
+  peso: number;
 };
 
 export const REGIOES_REINOS: RegiaoInfo[] = [
-  { id: "ferrinte", nome: "Ferrinte", posicao: "Norte", corBase: "#812F35" },
-  { id: "islav", nome: "Islav", posicao: "Oeste", corBase: "#315C43" },
-  { id: "fjordan", nome: "Fjordan", posicao: "Leste", corBase: "#987447" },
-  { id: "maurisia", nome: "Maurísia", posicao: "Centro", corBase: "#244C78" },
-  { id: "tyros", nome: "Tyros", posicao: "Sudeste", corBase: "#94702C" },
+  { id: "ferrinte", nome: "Ferrinte", posicao: "Norte", corBase: "#8A4A42" },
+  { id: "islav", nome: "Islav", posicao: "Oeste", corBase: "#4F6B4A" },
+  { id: "fjordan", nome: "Fjordan", posicao: "Leste", corBase: "#A0855A" },
+  { id: "maurisia", nome: "Maurísia", posicao: "Centro", corBase: "#45607A" },
+  { id: "tyros", nome: "Tyros", posicao: "Sudeste", corBase: "#9A7B3F" },
 ];
 
-const CONTORNO_EXTERNO =
+const CONTORNO_RETO =
   "M 941.5,256.8 L 930.6,264.4 L 928.7,270.8 L 934.5,280.3 L 933.2,288.0 L 945.9,292.4 L 949.7,298.2 L 949.1,309.6 L 945.3,312.8 L 944.6,317.9 L 953.5,324.2 L 956.1,330.0 L 953.5,342.7 L 957.4,348.4 L 958.0,359.9 L 944.6,370.7 L 944.0,377.7 L 937.6,384.0 L 930.6,401.2 L 908.4,412.7 L 904.6,403.8 L 905.8,396.1 L 900.8,390.4 L 901.4,374.5 L 888.7,371.3 L 882.9,366.9 L 875.9,366.2 L 871.5,368.8 L 869.6,375.8 L 873.4,382.8 L 870.2,391.0 L 877.2,396.1 L 875.9,403.8 L 869.6,410.7 L 872.8,421.6 L 855.6,445.1 L 841.6,449.6 L 834.0,458.5 L 828.2,459.7 L 819.3,457.2 L 792.0,466.1 L 785.0,464.2 L 783.7,459.1 L 778.0,455.9 L 777.3,451.5 L 772.9,448.3 L 754.4,457.8 L 757.6,466.7 L 757.0,472.5 L 739.8,481.4 L 744.9,489.0 L 758.3,493.4 L 758.3,503.6 L 769.1,509.3 L 775.4,509.3 L 788.2,504.3 L 791.3,506.2 L 792.0,515.7 L 776.1,539.2 L 776.1,553.9 L 760.8,562.8 L 755.1,562.1 L 754.4,556.4 L 761.4,548.1 L 762.1,539.9 L 750.0,534.8 L 746.2,529.7 L 737.3,525.2 L 709.3,527.2 L 700.4,531.6 L 694.0,537.3 L 681.9,541.2 L 680.0,545.6 L 668.6,550.7 L 660.9,559.0 L 643.1,568.5 L 647.6,578.7 L 643.8,589.5 L 653.9,600.3 L 639.3,607.3 L 632.9,618.8 L 621.5,621.9 L 602.4,634.7 L 594.8,646.7 L 584.0,641.7 L 582.1,631.5 L 577.6,625.8 L 557.9,616.2 L 541.3,620.7 L 526.1,616.2 L 516.5,616.8 L 502.5,605.4 L 501.9,600.3 L 497.5,597.8 L 483.5,601.6 L 475.2,599.7 L 471.4,601.6 L 461.2,597.8 L 456.7,592.0 L 457.4,579.3 L 449.7,574.2 L 449.1,568.5 L 443.4,564.1 L 434.5,569.8 L 428.8,570.4 L 417.9,564.1 L 410.3,567.9 L 405.9,575.5 L 397.6,577.4 L 391.2,582.5 L 383.6,583.1 L 360.7,565.3 L 354.3,562.8 L 346.1,563.4 L 343.5,554.5 L 347.3,548.1 L 358.8,545.0 L 364.5,536.7 L 370.9,532.9 L 372.8,520.2 L 378.5,513.2 L 378.5,509.3 L 371.5,505.5 L 372.1,499.2 L 369.0,497.3 L 348.6,497.3 L 339.1,490.3 L 337.8,486.4 L 325.7,483.3 L 321.3,469.9 L 323.8,467.4 L 325.7,452.1 L 313.0,445.1 L 304.1,445.1 L 297.7,438.1 L 283.7,444.5 L 279.3,453.4 L 260.2,446.4 L 251.3,455.3 L 238.6,449.6 L 229.0,450.8 L 229.0,464.8 L 220.7,476.3 L 221.4,483.9 L 225.8,489.0 L 222.0,498.5 L 204.8,501.7 L 200.4,506.8 L 197.8,515.7 L 188.3,519.5 L 183.2,530.3 L 180.0,532.2 L 177.5,531.0 L 174.9,522.7 L 162.9,513.2 L 161.0,502.3 L 155.2,496.6 L 152.0,487.7 L 139.3,482.0 L 128.5,466.7 L 123.4,466.7 L 115.2,475.0 L 103.7,474.4 L 88.4,485.8 L 73.2,478.2 L 67.4,469.3 L 53.5,466.7 L 52.2,462.3 L 57.3,448.3 L 64.9,437.5 L 67.4,422.2 L 64.9,413.9 L 66.8,400.6 L 62.4,389.1 L 49.6,375.8 L 43.3,372.6 L 42.0,362.4 L 49.0,354.8 L 50.3,347.1 L 59.2,336.3 L 60.4,326.1 L 65.5,317.9 L 62.4,304.5 L 74.4,286.7 L 73.2,278.4 L 77.0,272.1 L 89.7,265.7 L 92.9,258.7 L 111.3,253.0 L 108.8,246.6 L 99.9,244.7 L 98.6,237.1 L 93.5,234.5 L 92.3,229.5 L 101.8,221.8 L 106.2,208.5 L 112.0,205.3 L 117.7,211.6 L 119.6,223.7 L 116.4,227.5 L 117.1,233.3 L 124.1,237.7 L 126.6,246.6 L 150.8,257.4 L 159.0,254.3 L 161.6,244.1 L 170.5,237.1 L 167.3,232.6 L 168.6,229.5 L 177.5,227.5 L 181.3,223.1 L 178.8,216.1 L 172.4,212.3 L 173.0,205.9 L 166.7,198.3 L 168.6,187.5 L 174.9,179.2 L 183.2,176.7 L 188.9,171.6 L 192.1,160.1 L 198.5,152.5 L 215.7,146.1 L 224.6,137.9 L 223.9,123.2 L 236.0,115.0 L 242.4,101.0 L 238.6,94.6 L 229.0,90.1 L 227.1,86.3 L 232.8,80.6 L 240.5,82.5 L 245.6,80.0 L 250.6,73.6 L 261.5,75.5 L 276.7,71.1 L 285.0,84.4 L 294.5,87.0 L 297.7,90.8 L 304.7,92.1 L 323.2,102.2 L 343.5,95.9 L 352.4,99.1 L 363.2,93.3 L 379.1,98.4 L 384.9,104.1 L 385.5,110.5 L 391.2,115.0 L 398.2,111.1 L 399.5,106.7 L 403.9,104.1 L 410.9,106.1 L 410.9,109.9 L 414.8,114.3 L 427.5,116.9 L 442.1,111.1 L 446.6,105.4 L 447.2,99.1 L 453.6,93.3 L 472.6,89.5 L 477.1,83.8 L 499.4,75.5 L 503.2,66.0 L 509.5,59.0 L 523.5,54.5 L 536.3,61.5 L 552.8,53.3 L 555.3,55.8 L 554.7,63.4 L 560.4,66.0 L 561.1,76.8 L 564.9,79.3 L 578.2,71.1 L 590.3,71.7 L 591.6,82.5 L 596.1,86.3 L 593.5,95.9 L 604.3,99.1 L 612.6,95.2 L 622.8,94.6 L 633.6,99.1 L 643.1,95.2 L 658.4,102.2 L 661.6,101.6 L 669.8,108.0 L 675.6,108.6 L 676.2,117.5 L 673.0,121.3 L 673.0,126.4 L 680.0,133.4 L 679.4,144.9 L 705.5,161.4 L 714.4,158.2 L 722.0,159.5 L 732.2,155.0 L 739.8,147.4 L 746.2,147.4 L 763.4,153.8 L 767.8,164.6 L 779.9,179.2 L 779.3,191.3 L 792.6,196.4 L 798.3,203.4 L 798.3,207.8 L 794.5,212.9 L 781.8,216.1 L 777.3,225.6 L 766.5,229.5 L 771.6,235.8 L 772.3,241.5 L 776.1,243.5 L 784.3,240.3 L 793.2,240.9 L 804.7,235.2 L 808.5,237.1 L 810.4,243.5 L 822.5,247.3 L 823.8,252.4 L 827.6,254.9 L 846.7,248.5 L 858.1,250.4 L 874.7,244.1 L 880.4,246.0 L 886.1,244.1 L 909.7,250.4 L 918.6,247.3 L 927.5,248.5 L 937.6,242.8 L 941.5,251.1 L 941.5,256.8 Z";
 
 const CAMINHOS_REGIOES: Record<string, string> = {
@@ -37,7 +55,7 @@ const CAMINHOS_REGIOES: Record<string, string> = {
     "M 775.4,509.3 L 788.2,504.3 L 791.3,506.2 L 792.0,515.7 L 776.1,539.2 L 776.1,553.9 L 760.8,562.8 L 755.1,562.1 L 754.4,556.4 L 761.4,548.1 L 762.1,539.9 L 750.0,534.8 L 746.2,529.7 L 737.3,525.2 L 709.3,527.2 L 700.4,531.6 L 694.0,537.3 L 681.9,541.2 L 680.0,545.6 L 668.6,550.7 L 660.9,559.0 L 643.1,568.5 L 647.6,578.7 L 643.8,589.5 L 653.9,600.3 L 639.3,607.3 L 632.9,618.8 L 621.5,621.9 L 602.4,634.7 L 594.8,646.7 L 584.0,641.7 L 582.1,631.5 L 577.6,625.8 L 557.9,616.2 L 541.3,620.7 L 526.1,616.2 L 516.5,616.8 L 502.5,605.4 L 501.9,600.3 L 497.5,597.8 L 483.5,601.6 L 475.2,599.7 L 471.4,601.6 L 461.2,597.8 L 456.7,592.0 L 457.4,579.3 L 449.7,574.2 L 449.1,568.5 L 443.4,564.1 L 434.5,569.8 L 428.8,570.4 L 417.9,564.1 L 410.3,567.9 L 405.9,575.5 L 397.6,577.4 L 391.2,582.5 L 383.6,583.1 L 360.7,565.3 L 354.3,562.8 L 346.1,563.4 L 343.5,554.5 L 347.3,548.1 L 358.8,545.0 L 364.5,536.7 L 370.9,532.9 L 372.8,520.2 L 378.5,513.2 L 378.5,509.3 L 371.5,505.5 L 372.1,499.2 L 369.0,497.3 L 348.6,497.3 L 347.0,494.8 L 408.0,478.2 L 471.9,475.2 L 531.2,449.7 L 595.4,448.7 L 656.3,431.1 L 688.8,446.5 L 713.7,473.6 L 748.9,484.8 Z",
 };
 
-const FRONTEIRAS_INTERNAS = [
+const FRONTEIRAS_RETAS = [
   "M 224.6,137.9 L 242.6,176.9 L 276.4,205.2 L 292.8,245.3 L 320.0,278.2",
   "M 779.3,191.3 L 725.5,210.2 L 667.9,212.6 L 614.6,233.5 L 558.8,243.6",
   "M 775.4,509.3 L 748.9,484.8 L 713.7,473.6 L 688.8,446.5 L 656.3,431.1",
@@ -47,31 +65,24 @@ const FRONTEIRAS_INTERNAS = [
   "M 656.3,431.1 L 595.4,448.7 L 531.2,449.7 L 471.9,475.2 L 408.0,478.2 L 347.0,494.8",
   "M 347.0,494.8 L 347.6,450.8 L 329.3,409.0 L 334.8,364.3 L 320.4,322.1 L 320.0,278.2",
 ];
-const FRONTEIRAS_DUCADOS: Record<string, string[]> = {
-    ferrinte: [
-    "M 412,95 Q 408,185 415,275",
-    "M 595,88 Q 590,170 598,248",
-    "M 412,202 Q 502,195 594,200",
-     ],
-    islav: [
-    "M 55,320 Q 190,305 322,312",
-    "M 60,415 Q 198,402 332,398",
-    "M 225,310 Q 232,405 228,495",
-     ],
-     maurisia: [
-    "M 476,250 Q 472,365 478,478",
-    "M 326,385 Q 485,380 638,386",
-     ],
-     fjordan: [
-    "M 622,360 Q 795,355 955,358",
-    "M 832,245 Q 824,358 815,465",
-     ],
-     tyros: [
-    "M 465,472 Q 462,540 458,602",
-    "M 572,446 Q 570,545 574,638",
-    "M 692,445 Q 690,505 688,548",
-         ],
-         };
+function ondularCaminho(d: string) {
+  const fechado = d.trim().endsWith("Z");
+  const pontos = (d.match(/[\d.]+,[\d.]+/g) ?? []).map((par) => par.split(",").map(Number) as [number, number]);
+  const curvos = ondular(pontos);
+  // linha aberta: não desenhar o trecho de volta ao início
+  if (!fechado) {
+    const fim = pontos[pontos.length - 1];
+    const volta = Math.max(1, Math.ceil(Math.hypot(pontos[0][0] - fim[0], pontos[0][1] - fim[1]) / 4));
+    curvos.splice(curvos.length - volta + 1);
+  }
+  return "M " + curvos.map((p) => p.join(",")).join(" L ") + (fechado ? " Z" : "");
+}
+
+Object.keys(CAMINHOS_REGIOES).forEach((id) => {
+  CAMINHOS_REGIOES[id] = ondularCaminho(CAMINHOS_REGIOES[id]);
+});
+const FRONTEIRAS_INTERNAS = FRONTEIRAS_RETAS.map(ondularCaminho);
+const CONTORNO_EXTERNO = ondularCaminho(CONTORNO_RETO);
 
 const LABELS_REGIOES: Record<string, [number, number]> = {
   ferrinte: [490, 155],
@@ -83,50 +94,114 @@ const LABELS_REGIOES: Record<string, [number, number]> = {
 
 const DUCADOS: Record<string, DucadoInfo[]> = {
   maurisia: [
-    { nome: "Basília", x: 395, y: 335 },
-    { nome: "Calcedônia", x: 550, y: 335 },
-    { nome: "Catafracta", x: 395, y: 440 },
-    { nome: "Náuplia", x: 550, y: 440 },
+    { nome: "Basília", x: 384, y: 328, sx: 383.5, sy: 328.0, peso: 59 },
+    { nome: "Calcedônia", x: 515, y: 306, sx: 515.0, sy: 306.0, peso: 744 },
+    { nome: "Catafracta", x: 414, y: 433, sx: 414.0, sy: 433.2, peso: -666 },
+    { nome: "Náuplia", x: 566, y: 402, sx: 566.5, sy: 401.8, peso: -137 },
   ],
   ferrinte: [
-    { nome: "Koraxia", x: 500, y: 155 },
-    { nome: "Valéria", x: 330, y: 215 },
-    { nome: "Swain", x: 490, y: 245 },
-    { nome: "Karossa", x: 700, y: 215 },
+    { nome: "Koraxia", x: 527, y: 144, sx: 526.7, sy: 143.5, peso: -1085 },
+    { nome: "Valéria", x: 304, y: 154, sx: 303.6, sy: 153.7, peso: 11 },
+    { nome: "Swain", x: 411, y: 206, sx: 411.2, sy: 206.1, peso: -391 },
+    { nome: "Karossa", x: 651, y: 172, sx: 651.3, sy: 171.6, peso: 1465 },
   ],
   tyros: [
-    { nome: "Caldria", x: 420, y: 540 },
-    { nome: "Varyon", x: 510, y: 535 },
-    { nome: "Alkasia", x: 635, y: 555 },
-    { nome: "Tarhunt", x: 745, y: 575 },
+    { nome: "Caldria", x: 426, y: 533, sx: 426.4, sy: 533.3, peso: -1008 },
+    { nome: "Varyon", x: 549, y: 493, sx: 548.7, sy: 493.3, peso: 1247 },
+    { nome: "Alkasia", x: 579, y: 582, sx: 578.8, sy: 582.1, peso: 502 },
+    { nome: "Tarhunt", x: 691, y: 499, sx: 690.8, sy: 499.3, peso: -741 },
   ],
   islav: [
-    { nome: "Moravia", x: 230, y: 330 },
-    { nome: "Bórgam", x: 150, y: 430 },
-    { nome: "Branislav", x: 315, y: 430 },
-    { nome: "Falken", x: 145, y: 280 },
+    { nome: "Moravia", x: 232, y: 242, sx: 232.5, sy: 242.4, peso: -492 },
+    { nome: "Bórgam", x: 152, y: 442, sx: 152.0, sy: 442.1, peso: -26 },
+    { nome: "Branislav", x: 278, y: 383, sx: 278.3, sy: 383.3, peso: -460 },
+    { nome: "Falken", x: 119, y: 321, sx: 119.5, sy: 320.7, peso: 978 },
   ],
   fjordan: [
-    { nome: "Nordheim", x: 800, y: 285 },
-    { nome: "Elfeheim", x: 875, y: 330 },
-    { nome: "Sigruna", x: 770, y: 440 },
-    { nome: "Ravenshire", x: 855, y: 470 },
+    { nome: "Nordheim", x: 760, y: 273, sx: 759.7, sy: 273.4, peso: 2089 },
+    { nome: "Elfeheim", x: 887, y: 330, sx: 886.7, sy: 330.0, peso: -886 },
+    { nome: "Sigruna", x: 644, y: 306, sx: 644.4, sy: 305.6, peso: 354 },
+    { nome: "Ravenshire", x: 757, y: 415, sx: 757.4, sy: 415.0, peso: -1557 },
   ],
 };
 
-const CAPITAIS = REGIOES_REINOS.map((reg) => {
-  const [x, y] = LABELS_REGIOES[reg.id];
-  return { regiao: reg.nome, x, y: y + 24 };
-});
+// A capital de cada região é um território próprio, separado dos ducados
+const CAPITAIS: Record<string, { x: number; y: number }> = {
+  maurisia: { x: 470, y: 367 },
+  ferrinte: { x: 473, y: 169 },
+  tyros: { x: 561, y: 527 },
+  islav: { x: 196, y: 347 },
+  fjordan: { x: 762, y: 331 },
+};
 
-const MONTANHAS = [
-  "M 210 170 Q 300 115 390 155 T 570 145 T 760 205",
-  "M 250 190 L 275 165 L 300 195 L 330 155 L 355 185 L 380 150",
-  "M 390 170 L 420 135 L 445 175 L 470 130 L 500 170 L 530 135",
-  "M 555 145 L 585 115 L 610 155 L 640 125 L 665 165",
-  "M 390 440 Q 450 475 480 515 Q 510 555 570 600",
-  "M 405 455 L 430 430 L 450 465 L 475 445 L 495 480",
-  "M 520 535 L 545 510 L 565 550 L 590 525",
+// [x, y, tamanho] de cada pico, do fundo para a frente
+const MONTANHAS: [number, number, number][] = [
+  [522, 98, 0.6],
+  [577, 110, 0.52],
+  [522, 116, 0.93],
+  [279, 118, 0.48],
+  [616, 121, 0.59],
+  [301, 123, 0.6],
+  [543, 123, 1.31],
+  [264, 124, 0.46],
+  [320, 124, 0.69],
+  [568, 128, 1.28],
+  [578, 131, 0.89],
+  [291, 133, 1.0],
+  [601, 134, 0.85],
+  [419, 135, 1.19],
+  [247, 139, 0.73],
+  [666, 139, 0.71],
+  [327, 140, 1.03],
+  [308, 141, 1.13],
+  [395, 141, 1.32],
+  [642, 141, 1.05],
+  [348, 143, 1.29],
+  [567, 143, 0.66],
+  [554, 144, 0.47],
+  [624, 144, 1.33],
+  [278, 145, 0.87],
+  [381, 145, 1.26],
+  [366, 147, 0.93],
+  [684, 147, 0.48],
+  [231, 149, 0.46],
+  [655, 151, 0.93],
+  [420, 152, 0.54],
+  [676, 156, 1.16],
+  [601, 157, 0.61],
+  [259, 158, 1.26],
+  [403, 159, 0.66],
+  [214, 162, 0.57],
+  [641, 162, 0.48],
+  [240, 165, 1.3],
+  [385, 166, 0.66],
+  [347, 167, 0.54],
+  [366, 171, 0.58],
+  [690, 171, 1.03],
+  [666, 173, 0.63],
+  [705, 178, 0.92],
+  [220, 183, 1.01],
+  [711, 193, 0.67],
+];
+
+// Jazidas: local de coleta e posição no mapa
+const JAZIDAS = [
+  { local: "Pedreira", x: 330, y: 130 },
+  { local: "Pedreira", x: 680, y: 180 },
+  { local: "Pedreira", x: 120, y: 300 },
+  { local: "Pedreira", x: 400, y: 420 },
+  { local: "Pedreira", x: 620, y: 350 },
+  { local: "Pedreira", x: 880, y: 300 },
+  { local: "Pedreira", x: 470, y: 590 },
+  { local: "Pedreira", x: 700, y: 520 },
+  { local: "Minas de ferro", x: 400, y: 210 },
+  { local: "Minas de ferro", x: 590, y: 170 },
+  { local: "Minas de ferro", x: 250, y: 420 },
+  { local: "Minas de ferro", x: 560, y: 300 },
+  { local: "Minas de ferro", x: 720, y: 260 },
+  { local: "Minas de ferro", x: 830, y: 370 },
+  { local: "Minas de ferro", x: 420, y: 560 },
+  { local: "Minas de ferro", x: 640, y: 590 },
 ];
 
 const FLORESTAS: [number, number][] = [
@@ -135,20 +210,237 @@ const FLORESTAS: [number, number][] = [
   [160, 340], [205, 365], [290, 500], [550, 210],
 ];
 
-const LAGOS: [number, number, number, number][] = [
-  [165, 490, 15, 9],
-  [835, 510, 18, 11],
-  [560, 350, 12, 8],
+
+// Entorta as linhas. O desvio depende só da posição, então dois vizinhos
+// continuam com exatamente a mesma fronteira.
+function ondular(pontos: [number, number][]): [number, number][] {
+  return pontos.flatMap((a, i) => {
+    const b = pontos[(i + 1) % pontos.length];
+    const partes = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 4));
+    return Array.from({ length: partes }, (_, j): [number, number] => {
+      const x = a[0] + ((b[0] - a[0]) * j) / partes;
+      const y = a[1] + ((b[1] - a[1]) * j) / partes;
+      return [
+        x + 6 * Math.sin(y / 15) + 2.5 * Math.sin(y / 6),
+        y + 6 * Math.sin(x / 17) + 2.5 * Math.sin(x / 7),
+      ];
+    });
+  });
+}
+
+// Área de cada ducado: parte da região mais próxima do nome dele.
+// Assim as divisas são sempre compartilhadas, sem buracos nem sobreposição.
+type Semente = { nome: string; sx: number; sy: number; peso: number };
+function areaDoDucado(
+  ducado: Semente,
+  vizinhos: Semente[],
+  caixa: [number, number][] = [[0, 0], [1000, 0], [1000, 700], [0, 700]],
+  ondula = true,
+) {
+  let pontos = caixa;
+  for (const outro of vizinhos) {
+    if (outro.nome === ducado.nome) continue;
+    const dx = outro.sx - ducado.sx;
+    const dy = outro.sy - ducado.sy;
+    const limite =
+      (outro.sx ** 2 + outro.sy ** 2 - ducado.sx ** 2 - ducado.sy ** 2 - outro.peso + ducado.peso) / 2;
+    const lado = ([x, y]: [number, number]) => x * dx + y * dy - limite;
+    const novos: [number, number][] = [];
+    pontos.forEach((a, i) => {
+      const b = pontos[(i + 1) % pontos.length];
+      const la = lado(a);
+      const lb = lado(b);
+      if (la <= 0) novos.push(a);
+      if (la * lb < 0) {
+        const t = la / (la - lb);
+        novos.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+      }
+    });
+    pontos = novos;
+  }
+  return (ondula ? ondular(pontos) : pontos).map((ponto) => ponto.join(",")).join(" ");
+}
+
+// Novos continentes, nas mesmas coordenadas do mapa (x cresce para leste, y para o sul)
+function costa(
+  cx: number, cy: number, rx: number, ry: number, fase: number,
+  ajustar: (p: [number, number]) => [number, number] = (p) => p,
+) {
+  const pontos = Array.from({ length: 90 }, (_, i): [number, number] => {
+    const a = (i / 90) * Math.PI * 2;
+    const r = 1 + 0.11 * Math.sin(3 * a + fase) + 0.07 * Math.sin(7 * a + 2 * fase) + 0.03 * Math.sin(17 * a);
+    return ajustar([cx + rx * r * Math.cos(a), cy + ry * r * Math.sin(a)]);
+  });
+  return "M " + ondular(pontos).map((p) => p.join(",")).join(" L ") + " Z";
+}
+
+type ContinenteExtra = {
+  nome: string;
+  x: number;
+  y: number;
+  rx: number;
+  ry: number;
+  fase: number;
+  ajustarLitoral?: (p: [number, number]) => [number, number]; // opcional
+};
+const CONTINENTES_EXTRAS: ContinenteExtra[] = [SEGUNDO_CONTINENTE, TERCEIRO_CONTINENTE];
+const OUTROS_CONTINENTES = CONTINENTES_EXTRAS.map((c) => ({
+  ...c,
+  d: costa(c.x, c.y, c.rx, c.ry, c.fase, c.ajustarLitoral),
+}));
+
+// Pontes de terra: a área preenchida e as duas margens (linhas abertas)
+const linha = (pontos: [number, number][]) => "M " + pontos.map((p) => p.join(",")).join(" L ");
+// ondula uma linha aberta, descartando o trecho de volta ao início
+function ondularAberta(pontos: [number, number][]) {
+  const a = pontos[pontos.length - 1];
+  const b = pontos[0];
+  const volta = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 4));
+  const curvos = ondular(pontos);
+  return curvos.slice(0, curvos.length - volta + 1);
+}
+const PONTES_DE_TERRA = PONTES.map((ponte) => {
+  const [a, b] = margens(ponte);
+  return {
+    nome: ponte.nome,
+    area: linha(ondular([...a, ...[...b].reverse()])) + " Z",
+    bordas: [linha(ondularAberta(a)), linha(ondularAberta(b))],
+  };
+});
+
+// Territórios do segundo continente (sementes convertidas para as coordenadas do mapa)
+const SEMENTES_DO_SEGUNDO = REINOS_DO_SEGUNDO.map((r) => ({
+  ...r,
+  sx: SEGUNDO_CONTINENTE.x + r.sx,
+  sy: SEGUNDO_CONTINENTE.y + r.sy,
+}));
+const CAIXA_DO_SEGUNDO: [number, number][] = (() => {
+  const { x, y, rx, ry } = SEGUNDO_CONTINENTE;
+  const [x0, x1, y0, y1] = [x - rx * 1.4, x + rx * 1.4, y - ry * 1.4, y + ry * 1.4];
+  return [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+})();
+const areaNoSegundo = (semente: Semente, caixa: [number, number][]) =>
+  areaDoDucado(semente, SEMENTES_DO_SEGUNDO, caixa)
+    .split(" ")
+    .map((par) => entortarDivisa(par.split(",").map(Number) as [number, number]).join(","))
+    .join(" ");
+const AREAS_DO_SEGUNDO = SEMENTES_DO_SEGUNDO.map((r) => ({
+  ...r,
+  area: areaNoSegundo(r, CAIXA_DO_SEGUNDO),
+}));
+// Maltório: a parte de cada vizinho que fica a sudoeste da linha de corte
+const PARTES_DE_MALTORIO = MALTORIO.cortes.map(({ de, corte }) => {
+  const { x, y } = SEGUNDO_CONTINENTE;
+  const [x0, y1] = [CAIXA_DO_SEGUNDO[3][0], CAIXA_DO_SEGUNDO[3][1]];
+  const t = corte + x - y; // linha x - y = t
+  const semente = SEMENTES_DO_SEGUNDO.find((r) => r.nome === de)!;
+  return areaNoSegundo(semente, [[x0, x0 - t], [y1 + t, y1], [x0, y1]]);
+});
+// Países formados por mais de um pedaço, desenhados sem divisa entre eles
+const semente = (nome: string) => SEMENTES_DO_SEGUNDO.find((r) => r.nome === nome)!;
+const pais = (nome: string) => AREAS_DO_SEGUNDO.find((r) => r.nome === nome)!;
+// Huntario termina na linha da ponta norte; o que fica acima é de Alstramund
+const [ACIMA_DA_LINHA, ABAIXO_DA_LINHA] = (() => {
+  const { x, y } = SEGUNDO_CONTINENTE;
+  const [oeste, norte] = CAIXA_DO_SEGUNDO[0];
+  const [leste, sul] = CAIXA_DO_SEGUNDO[2];
+  const linha = PONTA_NORTE.linha.map(([dx, dy]): [number, number] => [x + dx, y + dy]);
+  const primeiro = linha[0][1];
+  const ultimo = linha[linha.length - 1][1];
+  const completa: [number, number][] = [[oeste, primeiro], ...linha, [leste, ultimo]];
+  const origem = semente(PONTA_NORTE.de);
+  return [
+    areaNoSegundo(origem, [[oeste, norte], [leste, norte], ...[...completa].reverse()]),
+    areaNoSegundo(origem, [...completa, [leste, sul], [oeste, sul]]),
+  ];
+})();
+// mantém só a parte do polígono em que a*x + b*y <= c (relativo ao centro)
+function recortar(pontos: [number, number][], [a, b, c]: number[]) {
+  const lado = ([x, y]: [number, number]) =>
+    a * (x - SEGUNDO_CONTINENTE.x) + b * (y - SEGUNDO_CONTINENTE.y) - c;
+  return pontos.flatMap((p, i) => {
+    const q = pontos[(i + 1) % pontos.length];
+    const lp = lado(p);
+    const lq = lado(q);
+    const saida: [number, number][] = lp <= 0 ? [p] : [];
+    if (lp * lq < 0) {
+      const t = lp / (lp - lq);
+      saida.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]);
+    }
+    return saida;
+  });
+}
+// faixa do vizinho que passa para o país que avançou
+function faixa({ para, de, avanco, limite }: (typeof AVANCOS)[number]) {
+  const maior = { ...semente(para), peso: semente(para).peso + avanco };
+  const alcance = areaDoDucado(maior, [maior, semente(de)], CAIXA_DO_SEGUNDO, false)
+    .split(" ")
+    .map((par) => par.split(",").map(Number) as [number, number]);
+  return areaNoSegundo(semente(de), recortar(alcance, limite));
+}
+const PAISES_EM_PEDACOS = [
+  ...AVANCOS.map((a) => ({
+    ...pais(a.para),
+    partes: [a.para === PONTA_NORTE.de ? ABAIXO_DA_LINHA : pais(a.para).area, faixa(a)],
+  })),
+  { ...pais(PONTA_NORTE.para), partes: [pais(PONTA_NORTE.para).area, ACIMA_DA_LINHA] },
+  { ...MALTORIO, partes: PARTES_DE_MALTORIO }, // por último, por cima do vizinho
 ];
 
 type Props = {
+  estoque?: Partial<Record<Material, number>>;
+  paineis?: Record<string, React.ReactNode>;
+  atividade?: string;
+  aoAbrirPainel?: () => void;
+  onColetar?: (local: string) => void;
   onSelectRegiao?: (regiao: RegiaoInfo) => void;
   regiaoSelecionadaId?: string;
 };
 
+// CONSTRUÇÕES DAS CAPITAIS: todas começam como canteiro de obras
+// Imagem mostrada a partir do nível 1. Sem imagem, continua o canteiro.
+const IMAGENS_NIVEL_1: Record<string, string> = {
+  Prefeitura: imagemPrefeitura,
+  Mercado: imagemMercado,
+  "Estábulo": imagemEstabulo,
+  Muralhas: imagemMuralha,
+  Banco: imagemBanco,
+  Quartel: imagemQuartel,
+  Tavernas: imagemTaverna,
+};
+
+// Custo do nível 1 (valores provisórios). O nível N custa N vezes isso.
+type Material = "madeira" | "pedra" | "ferro";
+const CUSTOS: Record<string, Record<Material, number>> = {
+  Prefeitura: { madeira: 20, pedra: 30, ferro: 5 },
+  Mercado: { madeira: 25, pedra: 15, ferro: 3 },
+  Quartel: { madeira: 20, pedra: 25, ferro: 12 },
+  Banco: { madeira: 15, pedra: 35, ferro: 10 },
+  Macieira: { madeira: 8, pedra: 2, ferro: 0 },
+  "Estábulo": { madeira: 30, pedra: 10, ferro: 4 },
+  Muralhas: { madeira: 15, pedra: 60, ferro: 15 },
+  Tavernas: { madeira: 25, pedra: 12, ferro: 2 },
+};
+
+const CONSTRUCOES_DA_CAPITAL: [string, string][] = [
+  ["Prefeitura", "Administração da cidade."],
+  ["Mercado", "Compra e venda de mercadorias."],
+  ["Quartel", "Tropas e defesa da cidade."],
+  ["Banco", "Guarda de moedas."],
+  ["Macieira", "Pomar de maçãs."],
+  ["Estábulo", "Compra e venda de animais."],
+  ["Muralhas", "Proteção da cidade."],
+  ["Tavernas", "Descanso e encontro dos viajantes."],
+];
+
 export const MundoReinos: React.FC<Props> = ({
   onSelectRegiao,
   regiaoSelecionadaId,
+  paineis = {},
+  estoque = {},
+  atividade,
+  aoAbrirPainel,
+  onColetar,
 }) => {
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [zoom, setZoom] = useState(1);
@@ -156,21 +448,75 @@ export const MundoReinos: React.FC<Props> = ({
   const [dragging, setDragging] = useState(false);
   const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
   const [painelRegiao, setPainelRegiao] = useState<RegiaoInfo | null>(null);
+  // reinos do segundo continente e territórios neutros
+  const [painelOutro, setPainelOutro] = useState<{ nome: string; detalhe: string } | null>(null);
   const [painelDucado, setPainelDucado] = useState<{ nome: string; regiao: string } | null>(null);
   const [menuAberto, setMenuAberto]= useState(true);
   const [AbaAtiva, setAbaAtiva] = useState<string | null>(null);
+  // nível de cada construção, por capital. Ex.: niveis["Capital de Koraxia|Mercado"]
+  const [niveis, setNiveis] = useState<Record<string, number>>({});
+  const [canteiro, setCanteiro] = useState<string | null>(null);
+  const [capitalAberta, setCapitalAberta] = useState<{ nome: string; regiao: string } | null>(null);
+  const [modo, setModo] = useState<"politico" | "recursos">("politico");
+  const [formato, setFormato] = useState<"globo" | "plano">("globo");
+  const [inclinacao, setInclinacao] = useState(90);
+  // GLOBO: offset.x é a longitude e offset.y a latitude que estão no centro da tela
+  const rad = Math.PI / 180;
+  const RAIO = 480; // 1,5x
+  const GRAUS = 0.05; // graus por unidade do mapa
+  const TERRITORIO = 1.68; // 1,5x // tamanho das terras
+  function projetar(mx: number, my: number): [number, number, number] {
+    const x = 500 + (mx - 500) * TERRITORIO;
+    const y = 350 + (my - 350) * TERRITORIO;
+    if (formato === "plano") {
+      const ux = (x - 500 - offset.x / GRAUS) * 0.42;
+      const uy = (y - 350 + offset.y / GRAUS) * 0.42;
+      return [500 + ux, 350 + uy * Math.sin(inclinacao * rad), 1];
+    }
+    const lon = ((x - 500) * GRAUS - offset.x) * rad;
+    const lat = Math.max(-90, Math.min(90, (350 - y) * GRAUS)) * rad;
+    // inclinar = olhar o globo de um ponto mais ao sul
+    const lat0 = (offset.y - (90 - inclinacao)) * rad;
+    let px = Math.cos(lat) * Math.sin(lon);
+    let py = Math.cos(lat0) * Math.sin(lat) - Math.sin(lat0) * Math.cos(lat) * Math.cos(lon);
+    const z = Math.sin(lat0) * Math.sin(lat) + Math.cos(lat0) * Math.cos(lat) * Math.cos(lon);
+    if (z < 0) {
+      // o que está do outro lado fica preso no horizonte
+      const n = Math.hypot(px, py) || 1;
+      px /= n;
+      py /= n;
+    }
+    return [500 + RAIO * px, 350 - RAIO * py, z];
+  }
+  // curva um caminho ou lista de pontos; some se estiver todo do outro lado
+  function G(d: string) {
+    let visivel = false;
+    const curvo = d.replace(/(-?[\d.]+)([ ,])(-?[\d.]+)/g, (_, x, sep, y) => {
+      const [sx, sy, z] = projetar(Number(x), Number(y));
+      if (z > 0) visivel = true;
+      return `${sx.toFixed(1)}${sep}${sy.toFixed(1)}`;
+    });
+    return visivel ? curvo : "";
+  }
+  // posiciona um objeto em pé, menor perto da borda
+  function T(x: number, y: number) {
+    const [sx, sy, z] = projetar(x, y);
+    return z > 0.08 ? `translate(${sx} ${sy}) scale(${0.42 * (0.35 + 0.65 * z)})` : "scale(0)";
+  }
+  const fundo = (x: number, y: number) => projetar(x, y)[1];
   const svgRef = useRef<SVGSVGElement | null>(null);
 
-  const mostrarDucados = zoom >= 1.35;
-  const mostrarDetalhes = zoom >= 1.8;
-  const activeRegionId = regiaoSelecionadaId ?? painelRegiao?.id;
+  const detalhes = zoom >= 0.9; // abaixo disso, só a terra
+  const mostrarDucados = zoom >= 1.8;
+  const [regiaoAberta, setRegiaoAberta] = useState<string | null>(null);
+  const activeRegionId = regiaoSelecionadaId ?? regiaoAberta;
   const selectedRegion = useMemo(
     () => REGIOES_REINOS.find((reg) => reg.id === activeRegionId) ?? null,
     [activeRegionId]
   );
 
   function changeZoom(amount: number) {
-    setZoom((current) => Math.min(2.8, Math.max(0.85, current + amount)));
+    setZoom((current) => Math.min(14, Math.max(0.3, current * (1 + amount))));
   }
 
   function handleWheel(event: React.WheelEvent<SVGSVGElement>) {
@@ -181,32 +527,58 @@ export const MundoReinos: React.FC<Props> = ({
   function startDrag(event: React.PointerEvent<SVGSVGElement>) {
     if (event.button !== 0) return;
     setDragging(true);
-    setDragStart({ x: event.clientX - offset.x, y: event.clientY - offset.y });
-    event.currentTarget.setPointerCapture(event.pointerId);
+    setDragStart({ x: event.clientX, y: event.clientY });
   }
 
   function moveDrag(event: React.PointerEvent<SVGSVGElement>) {
     if (!dragging) return;
-    setOffset({ x: event.clientX - dragStart.x, y: event.clientY - dragStart.y });
+    const dx = event.clientX - dragStart.x;
+    const dy = event.clientY - dragStart.y;
+    if (!event.currentTarget.hasPointerCapture(event.pointerId)) {
+      if (Math.hypot(dx, dy) < 5) return;
+      event.currentTarget.setPointerCapture(event.pointerId);
+    }
+    const passo = (formato === "plano" ? 0.12 : 0.2) / zoom;
+    const vertical = formato === "plano" ? dy / Math.sin(inclinacao * rad) : dy;
+    setOffset((o) => ({ x: o.x - dx * passo, y: Math.max(-80, Math.min(80, o.y + vertical * passo)) }));
+    setDragStart({ x: event.clientX, y: event.clientY });
   }
 
   function endDrag() {
     setDragging(false);
   }
 
+  function abrirAba(nome: string, manterAberta = false) {
+    aoAbrirPainel?.();
+    setPainelRegiao(null);
+    setPainelDucado(null);
+    setPainelOutro(null);
+    setAbaAtiva((atual) => (atual === nome && !manterAberta ? null : nome));
+  }
+
   function selectRegion(region: RegiaoInfo) {
     setPainelDucado(null);
+    setPainelOutro(null);
     setPainelRegiao(region);
+    setRegiaoAberta(region.id);
     onSelectRegiao?.(region);
   }
 
   function selectDucado(nome: string, regiao: string) {
     setPainelRegiao(null);
+    setPainelOutro(null);
     setPainelDucado({ nome, regiao });
   }
 
+  function selectOutro(nome: string, detalhe: string) {
+    setPainelRegiao(null);
+    setPainelDucado(null);
+    setRegiaoAberta(null);
+    setPainelOutro({ nome, detalhe });
+  }
+
   return (
-    <div className="relative h-screen w-screen overflow-hidden bg-[#182738] text-[#E2D9CE]">
+    <div style={{ position: 'fixed', inset: 0, overflow: 'hidden', background: '#182738', color: '#E2D9CE' }}>
             <header
            style={{
            position: "absolute",
@@ -245,69 +617,322 @@ export const MundoReinos: React.FC<Props> = ({
           whiteSpace: "nowrap",
           }}
           >
-         529,25
+         529,25{atividade ? ` | ${atividade}` : ''}
         </span>
         </header>
-      <div className="absolute right-3 top-14 z-20 flex gap-1.5">
+      {/* ÂNGULO E MAR */}
+      <div
+        style={{
+          position: 'absolute', right: 12, top: 104, zIndex: 25, width: 160, padding: 10,
+          background: 'rgba(59, 35, 19, 0.92)', border: '1px solid #D4AF6A', borderRadius: 8,
+          color: '#F3DFB6', fontFamily: 'Georgia, serif', fontSize: 13,
+        }}
+      >
+        <div style={{ display: 'flex', gap: 4, marginBottom: 8 }}>
+          {([['politico', 'Político'], ['recursos', 'Recursos']] as const).map(([valor, nome]) => (
+            <button
+              key={valor}
+              type="button"
+              onClick={() => setModo(valor)}
+              style={{
+                flex: 1, padding: '6px 2px', borderRadius: 6, cursor: 'pointer', fontSize: 12,
+                border: '1px solid #D4AF6A', color: '#F3DFB6',
+                background: modo === valor ? '#873D2B' : '#3B2313',
+              }}
+            >
+              {nome}
+            </button>
+          ))}
+        </div>
+        <div style={{ display: 'flex', gap: 4, marginBottom: 6 }}>
+          {([['globo', 'Globo'], ['plano', 'Mapa reto']] as const).map(([valor, nome]) => (
+            <button
+              key={valor}
+              type="button"
+              onClick={() => {
+                setFormato(valor);
+                setInclinacao(90); // começa sem inclinação
+              }}
+              style={{
+                flex: 1, padding: '6px 2px', borderRadius: 6, cursor: 'pointer', fontSize: 12,
+                border: '1px solid #D4AF6A', color: '#F3DFB6',
+                background: formato === valor ? '#873D2B' : '#3B2313',
+              }}
+            >
+              {nome}
+            </button>
+          ))}
+        </div>
+        <label>
+          Inclinação: {inclinacao}°
+          <input type="range" min={20} max={90} step={5} value={inclinacao} style={{ width: '100%' }}
+            onChange={(e) => setInclinacao(Number(e.target.value))} />
+        </label>
+      </div>
+
+      {/* ROSA DOS VENTOS */}
+      <svg
+        viewBox="-50 -50 100 100"
+        aria-label="Rosa dos ventos"
+        style={{ position: 'absolute', left: 12, bottom: 64, width: 84, height: 84, zIndex: 20, pointerEvents: 'none' }}
+      >
+        <circle r="31" fill="rgba(59, 35, 19, 0.85)" stroke="#D4AF6A" strokeWidth="1.5" />
+        <path d="M-20 -20 L0 -5 L20 -20 L5 0 L20 20 L0 5 L-20 20 L-5 0 Z" fill="#9C7A45" />
+        <path d="M0 -36 L7 -7 L36 0 L7 7 L0 36 L-7 7 L-36 0 L-7 -7 Z" fill="#F3DFB6" stroke="#3B2313" />
+        <path d="M0 -36 L7 -7 L0 0 Z M36 0 L7 7 L0 0 Z M0 36 L-7 7 L0 0 Z M-36 0 L-7 -7 L0 0 Z" fill="#B08A47" />
+        {[['N', 0, -40], ['L', 44, 4], ['S', 0, 49], ['O', -44, 4]].map(([letra, x, y]) => (
+          <text key={letra} x={x} y={y} textAnchor="middle" fontSize="11" fontWeight="bold" fontFamily="Georgia, serif" fill="#FFE7A8">
+            {letra}
+          </text>
+        ))}
+      </svg>
+
+      {/* BOTÕES DE ZOOM */}
+      <div style={{ position: 'absolute', right: 12, top: 56, zIndex: 25, display: 'flex', gap: 6 }}>
+        <button type="button" style={{ background: '#3B2313', color: '#F3DFB6', border: '1px solid #D4AF6A', borderRadius: 6, minWidth: 40, height: 40, fontSize: 20, cursor: 'pointer' }} onClick={() => changeZoom(0.25)} aria-label="Aumentar zoom">＋</button>
+        <button type="button" style={{ background: '#3B2313', color: '#F3DFB6', border: '1px solid #D4AF6A', borderRadius: 6, minWidth: 40, height: 40, fontSize: 20, cursor: 'pointer' }} onClick={() => changeZoom(-0.25)} aria-label="Diminuir zoom">－</button>
         <button
-          className="rounded border border-[#74664F] bg-[#1C222E] px-3 py-1 text-lg"
-          onClick={() => changeZoom(0.2)}
-          aria-label="Aumentar zoom"
-        >
-          ＋
-        </button>
-        <button
-          className="rounded border border-[#74664F] bg-[#1C222E] px-3 py-1 text-lg"
-          onClick={() => changeZoom(-0.2)}
-          aria-label="Diminuir zoom"
-        >
-          －
-        </button>
-        <button
-          className="rounded border border-[#74664F] bg-[#1C222E] px-2 py-1 text-xs"
+          type="button"
+          style={{ background: '#3B2313', color: '#F3DFB6', border: '1px solid #D4AF6A', borderRadius: 6, minWidth: 40, height: 40, fontSize: 20, cursor: 'pointer' }}
           onClick={() => {
             setZoom(1);
             setOffset({ x: 0, y: 0 });
+            setInclinacao(90);
           }}
+          aria-label="Redefinir visão"
         >
-          Redefinir visão
+          ⟲
         </button>
       </div>
 
-     <div className="h-full w-full">
+      <div style={{ width: '100%', height: '100%' }}>
         <svg
         ref={svgRef}
         viewBox="0 0 1000 700"
         preserveAspectRatio="xMidYMid slice"
-        className="h-full w-full select-none"
           xmlns="http://www.w3.org/2000/svg"
           onWheel={handleWheel}
           onPointerDown={startDrag}
           onPointerMove={moveDrag}
           onPointerUp={endDrag}
           onPointerCancel={endDrag}
-          style={{ touchAction: "none", cursor: dragging ? "grabbing" : "grab" }}
+          onPointerLeave={endDrag}
+          style={{ width: "100%", height: "100%", userSelect: "none", touchAction: "none", cursor: dragging ? "grabbing" : "grab" }}
         >
           <defs>
             <clipPath id="continente-reinos-clip">
-              <path d={CONTORNO_EXTERNO} />
+              <path d={G(CONTORNO_EXTERNO)} />
             </clipPath>
+            <linearGradient id="rocha-luz" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#C9C1B2" />
+              <stop offset="0.65" stopColor="#8D8170" />
+              <stop offset="1" stopColor="#5F6B3C" stopOpacity="0.2" />
+            </linearGradient>
+            <linearGradient id="rocha-sombra" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#6E665C" />
+              <stop offset="0.65" stopColor="#4C443A" />
+              <stop offset="1" stopColor="#3C4626" stopOpacity="0.25" />
+            </linearGradient>
+            <radialGradient id="copa" cx="35%" cy="30%" r="75%">
+              <stop offset="0%" stopColor="#8DAA55" />
+              <stop offset="55%" stopColor="#4C6B32" />
+              <stop offset="100%" stopColor="#223A1E" />
+            </radialGradient>
+            <g id="carvalho">
+              <ellipse cx="3" cy="9" rx="10" ry="3.5" fill="#152010" opacity="0.4" />
+              <path d="M-1.5 9 L-1 1 L1 1 L2 9 Z" fill="#4A3421" />
+              <path d="M-9 3 C-13 -2 -9 -7 -5 -7 C-6 -13 2 -15 4 -10 C10 -11 13 -4 9 -1 C12 4 5 8 1 5 C-3 8 -9 7 -9 3 Z" fill="url(#copa)" />
+              <path d="M-6 -3 q3 -3 6 -1 M0 -9 q3 -2 5 1 M1 0 q3 -2 6 0 M-6 3 q2 -2 4 0" fill="none" stroke="#A9C173" strokeWidth="0.8" opacity="0.7" />
+            </g>
+            <g id="pinheiro">
+              <ellipse cx="3" cy="9" rx="8" ry="3" fill="#152010" opacity="0.4" />
+              <path d="M-1.2 9 L-0.8 3 L0.8 3 L1.6 9 Z" fill="#4A3421" />
+              <path d="M0 -17 L4 -10 L2.5 -10 L7 -3 L4.5 -3.5 L9 5 Q0 8 -9 5 L-4.5 -3.5 L-7 -3 L-2.5 -10 L-4 -10 Z" fill="url(#copa)" />
+              <path d="M0 -17 L4 -10 L2.5 -10 L7 -3 L4.5 -3.5 L9 5 Q5 6.5 1 6.5 Z" fill="#0F2214" opacity="0.35" />
+            </g>
+            <g id="monte0">
+              <ellipse cx="4" cy="12" rx="30" ry="8" fill="#1F2A14" opacity="0.35" />
+              <path d="M-28 13 L-19 3 L-15 1 L-9 -12 L-6 -13 L1 -34 L6 -22 L9 -21 L15 -7 L19 -4 L30 13 Q2 18 -28 13 Z" fill="url(#rocha-luz)" />
+              <path d="M1 -34 L6 -22 L9 -21 L15 -7 L19 -4 L30 13 L8 15 L11 6 L3 -1 L7 -10 L2 -23 Z" fill="url(#rocha-sombra)" />
+              <path d="M1 -34 L-6 -18 L-2 -20 L-1 -13 L3 -19 L5 -14 L8 -21 Z" fill="#F4F3EE" />
+              <path d="M1 -34 L2 -23 L7 -10 L3 -1 L11 6 L8 15 M-8 -6 L-12 3 L-9 6 L-17 13 M13 -6 L12 1 L20 7 M-3 -12 L-7 -2 L-2 4 L-5 12" fill="none" stroke="#3A342C" strokeWidth="0.8" opacity="0.7" />
+            </g>
+            <g id="monte1">
+              <ellipse cx="4" cy="12" rx="30" ry="8" fill="#1F2A14" opacity="0.35" />
+              <path d="M-28 13 L-21 2 L-12 -11 L-3 -27 L3 -17 L10 -24 L17 -9 L23 -1 L30 13 Q2 18 -28 13 Z" fill="url(#rocha-luz)" />
+              <path d="M-3 -27 L3 -17 L10 -24 L17 -9 L23 -1 L30 13 L8 15 L11 6 L3 -1 L7 -10 L-2 -16 Z" fill="url(#rocha-sombra)" />
+              <path d="M-3 -27 L-10 -14 L-5 -16 L-3 -10 L0 -17 L3 -17 Z M10 -24 L6 -17 L10 -18 L11 -13 L14 -17 Z" fill="#F4F3EE" />
+              <path d="M-3 -27 L-2 -16 L7 -10 L3 -1 L11 6 L8 15 M-8 -6 L-12 3 L-9 6 L-17 13 M13 -6 L12 1 L20 7 M-3 -12 L-7 -2 L-2 4 L-5 12" fill="none" stroke="#3A342C" strokeWidth="0.8" opacity="0.7" />
+            </g>
+            <g id="monte2">
+              <ellipse cx="4" cy="12" rx="30" ry="8" fill="#1F2A14" opacity="0.35" />
+              <path d="M-28 13 L-22 4 L-16 -2 L-13 -1 L-5 -18 L3 -30 L11 -17 L14 -18 L20 -3 L30 13 Q2 18 -28 13 Z" fill="url(#rocha-luz)" />
+              <path d="M3 -30 L11 -17 L14 -18 L20 -3 L30 13 L8 15 L11 6 L3 -1 L7 -10 L4 -19 Z" fill="url(#rocha-sombra)" />
+              <path d="M3 -30 L-3 -19 L1 -20 L2 -14 L6 -20 L9 -17 Z" fill="#F4F3EE" />
+              <path d="M3 -30 L4 -19 L7 -10 L3 -1 L11 6 L8 15 M-8 -6 L-12 3 L-9 6 L-17 13 M13 -6 L12 1 L20 7 M-3 -12 L-7 -2 L-2 4 L-5 12" fill="none" stroke="#3A342C" strokeWidth="0.8" opacity="0.7" />
+            </g>
+            <pattern id="grama" width="46" height="46" patternUnits="userSpaceOnUse">
+              <image href={imagemGrama} width="46" height="46" />
+            </pattern>
+            <pattern id="terra" width="42" height="42" patternUnits="userSpaceOnUse">
+              <image href={imagemTerra} width="42" height="42" />
+            </pattern>
+            <radialGradient id="suave">
+              <stop offset="35%" stopColor="white" />
+              <stop offset="100%" stopColor="black" />
+            </radialGradient>
+            <mask id="manchas-terra" maskUnits="userSpaceOnUse" x="-3000" y="-3000" width="7000" height="6700">
+              {/* poucas manchas, junto de pedreiras e minas */}
+              {JAZIDAS.map(({ x, y }) => (
+                <ellipse key={`${x}-${y}`} transform={T(x, y)} rx="40" ry="32" fill="url(#suave)" />
+              ))}
+            </mask>
             <filter id="sombra-continente">
               <feGaussianBlur stdDeviation="5" />
             </filter>
           </defs>
 
-          <g transform={`translate(${offset.x} ${offset.y}) translate(500 350) scale(${zoom}) translate(-500 -350)`}>
-            <path
-              d={CONTORNO_EXTERNO}
-              fill="#000000"
-              opacity="0.38"
-              transform="translate(0 7)"
-              filter="url(#sombra-continente)"
-            />
+          <g transform={`translate(500 350) scale(${zoom}) translate(-500 -350)`}>
+            <pattern id="ondas" width="34" height="18" patternUnits="userSpaceOnUse">
+              <path d="M3 6 q4 -3 7 0 t7 0 M20 14 q3 -2 6 0 t6 0" fill="none" stroke="#8FB9C6" strokeWidth="0.4" opacity="0.45" />
+            </pattern>
+            <radialGradient id="volume" cx="38%" cy="32%" r="75%">
+              <stop offset="55%" stopColor="#000" stopOpacity="0" />
+              <stop offset="100%" stopColor="#000" stopOpacity="0.55" />
+            </radialGradient>
+            {formato === "globo" ? (
+              <>
+                <circle cx="500" cy="350" r="491" fill="#8FC3C6" opacity="0.25" />
+                <circle cx="500" cy="350" r="480" fill="#2F6079" stroke="#8FB9C6" />
+                <circle cx="500" cy="350" r="480" fill="url(#ondas)" />
+              </>
+            ) : (
+              true && (
+                <>
+                  <rect x="-2000" y="-2000" width="5000" height="4700" fill="#2F6079" />
+                  <rect x="-2000" y="-2000" width="5000" height="4700" fill="url(#ondas)" />
+                </>
+              )
+            )}
+            <g>
+            {/* Águas rasas em volta das pontes */}
+            {PONTES_DE_TERRA.map((p) => (
+              <g key={p.nome} fill="none" stroke="#8FC3C6" strokeLinejoin="round">
+                {p.bordas.map((borda, i) => (
+                  <path key={i} d={G(borda)} strokeWidth="20.7" opacity="0.3" />
+                ))}
+              </g>
+            ))}
 
+            {/* Outros continentes */}
+            {OUTROS_CONTINENTES.map((c) => (
+              <g key={c.nome}>
+                <path d={G(c.d)} fill="none" stroke="#8FC3C6" strokeWidth="20.7" opacity="0.3" />
+                <path d={G(c.d)} fill="url(#grama)" stroke="#1E1B18" strokeWidth="2.2" />
+              </g>
+            ))}
+
+            {/* Reinos do segundo continente */}
+            <clipPath id="segundo-clip">
+              <path d={G(OUTROS_CONTINENTES[0].d)} />
+            </clipPath>
+            <g clipPath="url(#segundo-clip)">
+              {AREAS_DO_SEGUNDO.map((r) => (
+                <polygon
+                  key={r.nome}
+                  points={G(r.area)}
+                  fill={modo === "politico" ? r.cor : "transparent"}
+                  fillOpacity={painelOutro?.nome === r.titulo ? 0.75 : hoveredId === r.nome ? 0.65 : 0.5}
+                  stroke="#2B2723"
+                  strokeWidth="3.6"
+                  strokeLinejoin="round"
+                  style={{ cursor: "pointer" }}
+                  onClick={() => selectOutro(r.titulo, SEGUNDO_CONTINENTE.nome)}
+                  onMouseEnter={() => setHoveredId(r.nome)}
+                  onMouseLeave={() => setHoveredId(null)}
+                />
+              ))}
+              {/* primeiro o contorno; o preenchimento cobre a emenda entre os pedaços */}
+              {PAISES_EM_PEDACOS.map((pais) => (
+                <g
+                  key={pais.nome}
+                  style={{ cursor: "pointer" }}
+                  onClick={() => selectOutro(pais.titulo, SEGUNDO_CONTINENTE.nome)}
+                  onMouseEnter={() => setHoveredId(pais.nome)}
+                  onMouseLeave={() => setHoveredId(null)}
+                >
+                  {pais.partes.map((area, i) => (
+                    <polygon key={i} points={G(area)} fill="none" stroke="#2B2723" strokeWidth="7.2" strokeLinejoin="round" />
+                  ))}
+                  {pais.partes.map((area, i) => (
+                    <polygon key={i} points={G(area)} fill="url(#grama)" stroke="url(#grama)" strokeWidth="1" />
+                  ))}
+                  {modo === "politico" && (
+                    <g opacity={painelOutro?.nome === pais.titulo ? 0.75 : hoveredId === pais.nome ? 0.65 : 0.5}>
+                      {pais.partes.map((area, i) => (
+                        <polygon key={i} points={G(area)} fill={pais.cor} stroke={pais.cor} strokeWidth="1" />
+                      ))}
+                    </g>
+                  )}
+                </g>
+              ))}
+            </g>
+            <path d={G(OUTROS_CONTINENTES[0].d)} fill="none" stroke="#1E1B18" strokeWidth="2.2" />
+            {[...AREAS_DO_SEGUNDO, MALTORIO].map((r) => (
+              <text
+                key={r.nome}
+                transform={T(SEGUNDO_CONTINENTE.x + r.label[0], SEGUNDO_CONTINENTE.y + r.label[1])}
+                textAnchor="middle"
+                fontSize="44"
+                fontWeight="bold"
+                fontFamily="Georgia, serif"
+                fill="#F2DFB5"
+                stroke="#29251F"
+                strokeWidth="7"
+                paintOrder="stroke"
+                style={{ pointerEvents: "none" }}
+              >
+                {r.nome}
+              </text>
+            ))}
+
+            {/* Nomes dos continentes */}
+            {zoom < 3 && [
+              { nome: "Continente Mir", x: 500, y: 700 },
+              { nome: SEGUNDO_CONTINENTE.nome, x: SEGUNDO_CONTINENTE.x, y: SEGUNDO_CONTINENTE.y - 365 },
+            ].map((c) => (
+              <text
+                key={c.nome}
+                transform={T(c.x, c.y)}
+                textAnchor="middle"
+                fontSize={44 / Math.min(1, zoom)}
+                fontWeight="bold"
+                fontFamily="Georgia, serif"
+                fill="#FFE7A8"
+                stroke="#29251F"
+                strokeWidth="7"
+                paintOrder="stroke"
+                style={{ pointerEvents: "none" }}
+              >
+                {c.nome}
+              </text>
+            ))}
+
+            {/* Águas rasas em volta da costa */}
+            {true && (
+              <g fill="none" stroke="#8FC3C6" strokeLinejoin="round">
+                <path d={G(CONTORNO_EXTERNO)} strokeWidth="20.7" opacity="0.18" />
+                <path d={G(CONTORNO_EXTERNO)} strokeWidth="10.8" opacity="0.35" />
+              </g>
+            )}
+
+            {/* Lateral do continente, para dar volume */}
+
+            {!detalhes && <path d={G(CONTORNO_EXTERNO)} fill="url(#grama)" stroke="#1E1B18" strokeWidth="2" />}
+            {detalhes && (
+            <>
             <g clipPath="url(#continente-reinos-clip)">
-              <rect width="1000" height="700" fill="#B4A47C" />
+              <rect x="-3000" y="-3000" width="7000" height="6700" fill="url(#grama)" />
 
               {/* Territórios e seleção */}
               <g id="camada-regioes">
@@ -318,9 +943,9 @@ export const MundoReinos: React.FC<Props> = ({
                     <path
                       key={reg.id}
                       id={`regiao-${reg.id}`}
-                      d={CAMINHOS_REGIOES[reg.id]}
-                      fill={reg.corBase}
-                      fillOpacity={selected ? 0.96 : hovered ? 0.9 : 0.82}
+                      d={G(CAMINHOS_REGIOES[reg.id])}
+                      fill={modo === "politico" ? reg.corBase : "transparent"}
+                      fillOpacity={selected ? 0.66 : hovered ? 0.58 : 0.45}
                       stroke={selected ? "#F5E6BE" : "none"}
                       strokeWidth={selected ? 3 : 0}
                       className="cursor-pointer transition-all duration-200"
@@ -333,89 +958,42 @@ export const MundoReinos: React.FC<Props> = ({
               </g>
 
               {/* Camadas geográficas provisórias: refinaremos os traçados depois */}
-              {mostrarDetalhes && (
-                <>
-                  <path
-                    d="M 190 80 Q 350 45 520 80 T 760 175 L 700 220 Q 500 170 300 230 Z"
-                    fill="#E6E5DC"
-                    opacity="0.25"
-                  />
-                  <path
-                    d="M 350 520 Q 470 475 590 535 T 780 590 L 735 650 Q 560 680 400 610 Z"
-                    fill="#334C3B"
-                    opacity="0.48"
-                  />
-                  <path
-                    d="M 700 300 Q 780 260 865 325 L 870 430 Q 800 455 730 420 Z"
-                    fill="#8E9B60"
-                    opacity="0.32"
-                  />
-                  <path
-                    d="M 400 350 Q 470 320 535 355 L 540 430 Q 470 455 405 420 Z"
-                    fill="#C5B77F"
-                    opacity="0.25"
-                  />
+                            <rect x="-3000" y="-3000" width="7000" height="6700" fill="url(#terra)" mask="url(#manchas-terra)" opacity="0.85" style={{ pointerEvents: "none" }} />
 
-                  {MONTANHAS.map((path, index) => (
-                    <g key={`montanha-${index}`}>
-                      <path
-                        d={path}
-                        fill="none"
-                        stroke="#D0C8B6"
-                        strokeWidth={index < 4 ? 14 : 9}
-                        strokeLinecap="round"
-                        opacity="0.82"
+              {/* Ducados: área clicável e divisas */}
+              {REGIOES_REINOS.filter((reg) => mostrarDucados || reg.id === activeRegionId).map((reg) => (
+                <g key={`areas-${reg.id}`}>
+                  <clipPath id={`recorte-${reg.id}`}>
+                    <path d={G(CAMINHOS_REGIOES[reg.id])} />
+                  </clipPath>
+                  {/* Recorta o círculo da capital: as divisas dos ducados param na borda dele */}
+                  <mask id={`fora-capital-${reg.id}`} maskUnits="userSpaceOnUse" x="-3000" y="-3000" width="7000" height="6700">
+                    <rect x="-3000" y="-3000" width="7000" height="6700" fill="white" />
+                    <circle transform={T(CAPITAIS[reg.id].x, CAPITAIS[reg.id].y)} r="26" fill="black" />
+                  </mask>
+                  <g clipPath={`url(#recorte-${reg.id})`} mask={`url(#fora-capital-${reg.id})`}>
+                    {DUCADOS[reg.id].map((ducado) => {
+                      const area = ducado.nome;
+                      return (
+                      <polygon
+                        key={ducado.nome}
+                        points={G(areaDoDucado(ducado, DUCADOS[reg.id]))}
+                        fill="#F5E6BE"
+                        fillOpacity={
+                          painelDucado?.nome === area ? 0.35 : hoveredId === area ? 0.18 : 0
+                        }
+                        stroke="#F2DFB5"
+                        strokeWidth="0.7"
+                        style={{ cursor: "pointer" }}
+                        onClick={() => selectDucado(area, reg.nome)}
+                        onMouseEnter={() => setHoveredId(area)}
+                        onMouseLeave={() => setHoveredId(null)}
                       />
-                      <path
-                        d={path}
-                        fill="none"
-                        stroke="#57564F"
-                        strokeWidth={index < 4 ? 5 : 4}
-                        strokeLinecap="round"
-                      />
-                    </g>
-                  ))}
-
-                  <g fill="none" stroke="#568DA0" strokeLinecap="round" strokeLinejoin="round">
-                    <path
-                      d="M 110 390 Q 230 330 330 370 T 510 390 Q 590 400 620 475 Q 650 550 750 625"
-                      strokeWidth="11"
-                    />
-                    <path d="M 290 355 Q 320 310 350 290" strokeWidth="4" />
-                    <path d="M 510 390 Q 550 345 585 335" strokeWidth="4" />
-                    <path d="M 620 475 Q 680 455 715 430" strokeWidth="4" />
+                      );
+                    })}
                   </g>
-
-                  {LAGOS.map(([x, y, rx, ry], index) => (
-                    <ellipse
-                      key={`lago-${index}`}
-                      cx={x}
-                      cy={y}
-                      rx={rx}
-                      ry={ry}
-                      fill="#568DA0"
-                      stroke="#D0C8B6"
-                      strokeWidth="2"
-                    />
-                  ))}
-
-                  {FLORESTAS.map(([x, y], index) => (
-                    <g key={`floresta-${index}`} transform={`translate(${x} ${y})`}>
-                      <path d="M0 -17 L-12 5 L-5 5 L-15 17 L15 17 L5 5 L12 5 Z" fill="#203D2B" />
-                      <rect x="-3" y="15" width="6" height="9" fill="#594A35" />
-                    </g>
-                  ))}
-                </>
-              )}
-              {mostrarDucados && (
-                  <g fill="none" stroke="#F2DFB5" strokeWidth="1.4" strokeDasharray="4 4">
-                      {REGIOES_REINOS.map((reg) =>
-                            FRONTEIRAS_DUCADOS[reg.id]?.map((path, index) => (
-                               <path key={`divisa-${reg.id}-${index}`} d={path} />
-                                    ))
-                                   )}
-                                </g>
-                                )}
+                </g>
+              ))}
               {/* Fronteiras compartilhadas entre regiões */}
               <g
                 id="fronteiras-regionais"
@@ -426,20 +1004,60 @@ export const MundoReinos: React.FC<Props> = ({
                 strokeLinejoin="round"
               >
                 {FRONTEIRAS_INTERNAS.map((path, index) => (
-                  <path key={index} d={path} />
+                  <path key={index} d={G(path)} />
                 ))}
               </g>
 
+              {/* Relevo e águas: visíveis em qualquer zoom e sem bloquear cliques */}
+              <g style={{ pointerEvents: "none" }}>
+                <path d={G("M 118.2,385.4 L 120.8,384.5 L 124.0,383.4 L 127.5,381.6 L 131.0,379.0 L 134.7,376.1 L 139.1,373.7 L 143.9,371.5 L 148.4,368.6 L 152.1,364.2 L 155.6,359.3 L 159.8,355.4 L 164.8,353.9 L 170.3,354.7 L 175.3,356.3 L 179.6,357.3 L 183.7,356.9 L 187.9,356.2 L 192.1,356.4 L 196.3,358.0 L 200.4,359.8 L 204.6,360.4 L 209.2,359.1 L 214.2,356.7 L 219.1,355.2 L 223.5,355.7 L 227.4,358.1 L 231.0,360.9 L 234.8,362.8 L 238.7,363.8 L 242.5,365.1 L 245.6,367.8 L 247.8,371.8 L 249.9,376.1 L 252.7,379.1 L 256.8,380.2 L 261.8,380.0 L 266.5,379.8 L 270.4,380.7 L 273.8,382.7 L 277.2,384.5 L 281.1,385.0 L 285.0,384.0 L 288.8,383.0 L 292.8,383.4 L 297.4,385.2 L 302.6,387.1 L 307.7,387.5 L 312.0,385.6 L 315.7,382.1 L 319.4,378.7 L 323.6,376.4 L 328.2,374.8 L 332.6,373.0 L 336.5,370.0 L 340.3,366.1 L 344.3,362.7 L 349.0,361.2 L 354.6,361.7 L 360.6,362.8 L 366.5,363.1 L 371.9,361.7 L 376.9,359.2 L 381.9,357.1 L 387.3,356.2 L 392.6,356.1 L 397.4,355.4 L 401.8,353.2 L 406.1,349.7 L 410.6,346.8 L 415.3,346.2 L 419.4,348.3 L 422.4,352.0 L 425.2,355.4 L 428.3,358.0 L 431.9,360.6 L 434.8,364.1 L 436.7,368.7 L 438.2,373.8 L 440.6,378.3 L 444.7,381.3 L 450.3,382.5 L 455.9,383.0 L 460.6,384.0 L 464.7,386.0 L 468.7,388.1 L 473.2,389.3 L 478.0,388.9 L 482.7,388.1 L 487.4,388.4 L 492.3,390.5 L 497.4,393.5 L 502.4,395.6 L 507.1,395.6 L 511.6,393.8 L 516.1,391.6 L 520.6,390.7 L 524.9,391.3 L 529.0,392.5 L 533.4,392.9 L 538.4,392.3 L 543.6,391.8 L 548.4,392.9 L 552.3,396.3 L 555.6,401.0 L 558.8,405.4 L 562.5,408.3 L 566.8,409.8 L 571.1,411.1 L 574.7,413.3 L 577.6,416.3 L 580.2,419.0 L 583.4,420.4 L 587.6,420.5 L 592.0,420.9 L 595.3,422.5 L 596.5,425.7 L 596.1,429.5 L 595.5,433.2 L 595.9,436.3 L 597.3,439.1 L 598.6,442.0 L 598.6,445.5 L 597.8,449.5 L 597.7,453.4 L 599.5,456.7 L 603.4,458.7 L 607.9,460.1 L 611.4,461.8 L 613.3,464.4 L 614.1,467.8 L 615.0,471.0 L 616.8,473.6 L 619.3,476.0 L 621.1,478.7 L 621.5,482.4 L 620.8,486.9 L 620.4,491.3 L 621.6,494.8 L 624.8,497.1 L 628.8,498.9 L 632.4,501.2 L 634.7,504.4 L 636.4,508.1 L 638.7,511.7 L 642.1,514.6 L 646.0,517.4 L 649.1,520.6 L 650.4,525.0 L 650.3,530.4 L 650.3,536.0 L 651.7,540.7 L 654.8,544.2 L 658.6,547.1 L 662.2,550.2 L 665.0,553.9 L 667.8,557.7 L 671.5,560.5 L 676.3,561.9 L 681.6,562.4 L 686.4,563.5 L 689.8,566.3 L 692.0,570.7 L 693.9,575.4 L 696.5,579.3 L 699.8,582.0 L 703.4,584.5 L 706.3,587.7 L 708.3,591.9 L 710.2,596.4 L 713.5,600.1 L 718.4,602.6 L 724.5,604.4 L 730.2,606.7 L 734.5,610.4 L 737.0,615.5 L 739.5,620.5 L 742.4,624.7 L 745.6,628.3 L 748.4,631.7 L 750.6,635.1 L 752.4,638.0 L 754.4,640.0 L 765.6,630.0 L 763.7,628.1 L 761.8,625.3 L 759.6,622.0 L 756.7,618.7 L 753.5,615.1 L 750.4,610.9 L 747.9,605.9 L 745.2,600.9 L 740.9,597.2 L 735.0,594.8 L 728.8,593.0 L 723.7,590.4 L 720.2,586.6 L 718.0,581.9 L 715.6,577.5 L 712.4,574.1 L 708.5,571.4 L 704.9,568.6 L 702.2,564.7 L 700.2,560.0 L 697.9,555.7 L 694.6,553.0 L 689.9,552.0 L 684.7,551.8 L 680.1,550.7 L 676.7,548.3 L 674.3,544.9 L 671.8,541.6 L 668.5,539.0 L 664.8,536.5 L 661.9,533.3 L 660.6,528.9 L 660.8,523.6 L 660.9,518.4 L 659.6,514.2 L 656.5,511.0 L 652.5,508.4 L 649.1,505.5 L 646.7,502.0 L 644.9,498.2 L 642.4,494.9 L 638.8,492.6 L 634.6,490.8 L 631.4,488.5 L 630.1,485.1 L 630.5,480.7 L 631.1,476.3 L 630.7,472.6 L 628.8,470.0 L 626.3,467.7 L 624.4,465.2 L 623.4,462.0 L 622.6,458.8 L 620.7,456.2 L 617.2,454.6 L 612.7,453.5 L 609.0,451.8 L 607.3,449.0 L 607.5,445.5 L 608.3,441.7 L 608.2,438.4 L 606.9,435.4 L 605.3,432.4 L 604.7,429.0 L 605.0,424.9 L 605.0,420.6 L 603.4,416.9 L 599.5,414.6 L 594.4,413.7 L 589.7,413.0 L 585.9,411.4 L 582.9,408.5 L 579.7,405.3 L 575.7,403.0 L 571.2,401.7 L 566.6,400.1 L 562.6,397.2 L 559.1,392.7 L 555.6,388.0 L 551.5,384.6 L 546.4,383.5 L 541.0,384.0 L 535.7,384.6 L 530.9,384.2 L 526.2,383.0 L 521.3,382.4 L 516.3,383.3 L 511.5,385.5 L 506.7,387.5 L 501.9,387.5 L 496.9,385.5 L 491.9,382.6 L 487.2,380.6 L 482.8,380.4 L 478.5,381.3 L 474.3,381.7 L 470.5,380.8 L 467.2,378.9 L 464.0,377.4 L 460.0,376.9 L 454.8,376.9 L 449.6,376.0 L 445.6,373.3 L 443.3,369.0 L 441.7,363.9 L 439.7,359.2 L 436.5,355.7 L 432.6,352.8 L 428.8,349.9 L 425.4,346.1 L 421.5,342.2 L 416.4,339.9 L 410.9,340.5 L 405.8,343.5 L 401.0,347.1 L 396.3,349.5 L 391.1,350.3 L 385.6,350.5 L 380.2,351.5 L 375.0,353.7 L 370.0,356.3 L 364.7,357.8 L 358.8,357.6 L 352.8,356.5 L 347.4,356.1 L 342.7,357.6 L 338.6,361.1 L 334.7,365.2 L 330.7,368.3 L 326.2,370.3 L 321.6,371.9 L 317.5,374.3 L 313.9,377.8 L 310.3,381.2 L 306.1,383.2 L 301.3,382.8 L 296.4,380.9 L 292.0,379.1 L 288.5,378.7 L 285.2,379.8 L 281.7,380.9 L 278.3,380.6 L 275.2,379.0 L 272.1,377.2 L 268.4,376.4 L 263.7,376.8 L 258.8,377.1 L 254.6,376.1 L 251.7,373.1 L 249.6,368.8 L 247.2,364.8 L 243.8,362.1 L 239.8,360.8 L 235.7,359.8 L 231.8,357.9 L 228.1,355.2 L 224.2,352.9 L 219.7,352.4 L 214.8,354.0 L 209.7,356.4 L 205.0,357.8 L 200.7,357.3 L 196.5,355.5 L 192.2,354.0 L 187.8,353.8 L 183.5,354.7 L 179.3,355.1 L 174.9,354.3 L 169.7,352.7 L 164.1,352.1 L 159.0,353.8 L 154.8,357.7 L 151.3,362.8 L 147.6,367.2 L 143.1,370.2 L 138.4,372.4 L 134.0,374.9 L 130.3,377.9 L 126.8,380.6 L 123.4,382.4 L 120.2,383.6 L 117.8,384.6 Z")} fill="none" stroke="#C9B98C" strokeWidth="2.2" strokeLinejoin="round" opacity="0.8" />
+                <path d={G("M 354.6,281.7 L 353.3,282.6 L 352.2,284.0 L 351.1,285.8 L 349.5,287.6 L 347.6,289.4 L 346.1,291.7 L 345.6,295.0 L 346.1,299.0 L 345.6,302.1 L 343.3,303.9 L 339.5,304.6 L 335.7,305.2 L 333.1,306.5 L 332.1,308.5 L 331.9,310.8 L 331.2,312.6 L 329.7,314.2 L 328.3,315.9 L 328.5,317.6 L 330.8,319.1 L 334.1,320.4 L 336.5,321.8 L 336.6,323.4 L 334.8,324.8 L 332.5,325.7 L 331.1,326.6 L 330.5,328.0 L 329.5,329.6 L 327.4,330.3 L 324.3,329.8 L 321.1,329.1 L 318.7,329.8 L 317.1,332.6 L 316.0,336.7 L 314.6,340.4 L 312.3,342.6 L 309.3,343.6 L 306.3,344.5 L 304.0,346.4 L 302.5,349.1 L 301.0,351.3 L 298.5,352.4 L 294.6,352.9 L 290.3,353.8 L 287.3,355.8 L 286.5,359.0 L 287.1,362.7 L 287.8,366.2 L 287.3,369.2 L 286.2,371.8 L 285.4,374.5 L 285.4,377.2 L 285.5,379.6 L 284.9,381.6 L 283.7,383.1 L 282.6,384.2 L 287.4,385.8 L 288.4,384.6 L 289.6,383.0 L 290.1,380.9 L 290.0,378.4 L 289.9,375.8 L 290.5,373.2 L 291.6,370.5 L 291.9,367.6 L 291.2,364.2 L 290.4,360.7 L 291.1,357.7 L 293.9,355.8 L 298.0,355.1 L 301.6,354.9 L 303.7,354.1 L 304.9,352.0 L 306.2,349.5 L 308.4,347.7 L 311.2,346.7 L 314.1,345.7 L 316.3,343.4 L 317.7,339.7 L 318.8,335.5 L 320.4,332.6 L 322.9,331.8 L 326.2,332.3 L 329.5,332.6 L 331.8,331.6 L 332.9,329.7 L 333.6,327.9 L 335.1,326.6 L 337.4,325.3 L 339.2,323.7 L 339.0,321.9 L 336.6,320.3 L 333.2,319.0 L 330.9,317.6 L 330.6,316.0 L 331.9,314.5 L 333.3,313.1 L 333.8,311.5 L 333.9,309.4 L 334.8,307.5 L 337.3,306.2 L 341.0,305.6 L 344.7,304.9 L 346.9,303.1 L 347.4,299.9 L 346.8,295.9 L 347.2,292.6 L 348.7,290.2 L 350.5,288.3 L 352.0,286.5 L 353.1,284.7 L 354.2,283.2 L 355.4,282.3 Z")} fill="none" stroke="#C9B98C" strokeWidth="2.2" strokeLinejoin="round" opacity="0.8" />
+                <path d={G("M 594.7,324.6 L 593.4,325.3 L 591.9,326.1 L 589.9,327.0 L 587.9,328.3 L 586.3,330.6 L 584.9,333.7 L 583.3,336.4 L 580.5,337.5 L 576.4,336.7 L 572.3,335.9 L 569.0,336.6 L 566.8,338.6 L 565.1,341.1 L 563.1,343.1 L 560.4,344.4 L 557.8,346.0 L 556.5,348.6 L 556.8,352.3 L 558.0,356.4 L 558.4,359.8 L 556.9,362.1 L 553.9,363.5 L 550.8,364.8 L 548.6,366.5 L 547.5,368.7 L 546.4,370.8 L 544.3,372.0 L 541.4,372.1 L 538.7,372.0 L 537.4,373.0 L 537.6,375.5 L 538.6,378.8 L 538.9,381.8 L 538.1,383.3 L 536.2,383.3 L 534.5,383.4 L 533.4,384.1 L 532.5,385.0 L 531.5,385.5 L 530.2,385.4 L 529.0,385.5 L 528.4,386.1 L 531.6,389.9 L 532.0,389.4 L 533.0,389.3 L 534.2,389.3 L 535.2,388.7 L 536.0,387.7 L 537.1,387.0 L 538.9,386.8 L 540.8,386.6 L 541.6,384.9 L 541.3,381.8 L 540.4,378.3 L 540.2,375.7 L 541.5,374.5 L 544.3,374.4 L 547.2,374.1 L 549.3,372.7 L 550.4,370.5 L 551.4,368.2 L 553.5,366.4 L 556.6,365.1 L 559.5,363.6 L 560.9,361.3 L 560.4,357.8 L 559.1,353.8 L 558.6,350.1 L 559.8,347.5 L 562.2,346.0 L 564.7,344.7 L 566.5,342.8 L 568.1,340.3 L 570.2,338.2 L 573.4,337.5 L 577.5,338.2 L 581.5,339.0 L 584.1,337.8 L 585.7,335.0 L 587.0,331.9 L 588.6,329.5 L 590.6,328.1 L 592.5,327.2 L 594.0,326.2 L 595.3,325.4 Z")} fill="none" stroke="#C9B98C" strokeWidth="2.2" strokeLinejoin="round" opacity="0.8" />
+                <path d={G("M 724.6,419.7 L 723.3,421.1 L 721.9,423.1 L 720.8,425.8 L 719.9,429.1 L 718.7,432.5 L 716.1,435.2 L 712.0,436.9 L 707.4,438.2 L 704.0,440.3 L 701.9,443.4 L 700.2,446.7 L 697.9,449.1 L 695.1,450.4 L 692.6,451.2 L 691.0,452.8 L 689.8,456.0 L 688.0,459.6 L 685.5,461.8 L 682.6,461.7 L 679.8,459.6 L 677.2,457.4 L 674.5,456.4 L 671.9,456.6 L 669.2,457.0 L 666.4,456.4 L 663.0,455.0 L 659.3,454.5 L 656.2,456.2 L 654.7,460.0 L 654.5,464.5 L 654.1,468.4 L 652.3,471.2 L 649.4,473.3 L 646.5,475.5 L 644.4,478.3 L 642.8,481.4 L 640.9,484.1 L 638.3,486.1 L 635.7,487.9 L 633.8,489.7 L 633.0,491.6 L 632.6,493.3 L 637.4,496.7 L 637.9,494.9 L 638.7,492.8 L 640.4,490.8 L 643.0,489.1 L 645.4,487.0 L 647.2,484.2 L 648.7,481.2 L 650.6,478.4 L 653.4,476.2 L 656.1,474.2 L 657.6,471.5 L 657.8,467.7 L 657.6,463.4 L 658.5,459.8 L 661.0,458.3 L 664.2,458.9 L 667.1,460.3 L 669.6,460.8 L 672.1,460.3 L 674.6,460.0 L 677.2,460.9 L 679.9,463.0 L 682.8,464.9 L 685.9,465.0 L 688.6,462.6 L 690.6,458.7 L 692.2,455.4 L 694.0,453.5 L 696.7,452.4 L 699.6,450.9 L 701.9,448.3 L 703.5,444.9 L 705.6,441.7 L 708.9,439.4 L 713.4,438.0 L 717.5,436.2 L 720.0,433.5 L 721.1,430.0 L 721.8,426.6 L 722.9,423.8 L 724.2,421.8 L 725.4,420.3 Z")} fill="none" stroke="#C9B98C" strokeWidth="2.2" strokeLinejoin="round" opacity="0.8" />
+                <path d={G("M 118.2,385.4 L 120.8,384.5 L 124.0,383.4 L 127.5,381.6 L 131.0,379.0 L 134.7,376.1 L 139.1,373.7 L 143.9,371.5 L 148.4,368.6 L 152.1,364.2 L 155.6,359.3 L 159.8,355.4 L 164.8,353.9 L 170.3,354.7 L 175.3,356.3 L 179.6,357.3 L 183.7,356.9 L 187.9,356.2 L 192.1,356.4 L 196.3,358.0 L 200.4,359.8 L 204.6,360.4 L 209.2,359.1 L 214.2,356.7 L 219.1,355.2 L 223.5,355.7 L 227.4,358.1 L 231.0,360.9 L 234.8,362.8 L 238.7,363.8 L 242.5,365.1 L 245.6,367.8 L 247.8,371.8 L 249.9,376.1 L 252.7,379.1 L 256.8,380.2 L 261.8,380.0 L 266.5,379.8 L 270.4,380.7 L 273.8,382.7 L 277.2,384.5 L 281.1,385.0 L 285.0,384.0 L 288.8,383.0 L 292.8,383.4 L 297.4,385.2 L 302.6,387.1 L 307.7,387.5 L 312.0,385.6 L 315.7,382.1 L 319.4,378.7 L 323.6,376.4 L 328.2,374.8 L 332.6,373.0 L 336.5,370.0 L 340.3,366.1 L 344.3,362.7 L 349.0,361.2 L 354.6,361.7 L 360.6,362.8 L 366.5,363.1 L 371.9,361.7 L 376.9,359.2 L 381.9,357.1 L 387.3,356.2 L 392.6,356.1 L 397.4,355.4 L 401.8,353.2 L 406.1,349.7 L 410.6,346.8 L 415.3,346.2 L 419.4,348.3 L 422.4,352.0 L 425.2,355.4 L 428.3,358.0 L 431.9,360.6 L 434.8,364.1 L 436.7,368.7 L 438.2,373.8 L 440.6,378.3 L 444.7,381.3 L 450.3,382.5 L 455.9,383.0 L 460.6,384.0 L 464.7,386.0 L 468.7,388.1 L 473.2,389.3 L 478.0,388.9 L 482.7,388.1 L 487.4,388.4 L 492.3,390.5 L 497.4,393.5 L 502.4,395.6 L 507.1,395.6 L 511.6,393.8 L 516.1,391.6 L 520.6,390.7 L 524.9,391.3 L 529.0,392.5 L 533.4,392.9 L 538.4,392.3 L 543.6,391.8 L 548.4,392.9 L 552.3,396.3 L 555.6,401.0 L 558.8,405.4 L 562.5,408.3 L 566.8,409.8 L 571.1,411.1 L 574.7,413.3 L 577.6,416.3 L 580.2,419.0 L 583.4,420.4 L 587.6,420.5 L 592.0,420.9 L 595.3,422.5 L 596.5,425.7 L 596.1,429.5 L 595.5,433.2 L 595.9,436.3 L 597.3,439.1 L 598.6,442.0 L 598.6,445.5 L 597.8,449.5 L 597.7,453.4 L 599.5,456.7 L 603.4,458.7 L 607.9,460.1 L 611.4,461.8 L 613.3,464.4 L 614.1,467.8 L 615.0,471.0 L 616.8,473.6 L 619.3,476.0 L 621.1,478.7 L 621.5,482.4 L 620.8,486.9 L 620.4,491.3 L 621.6,494.8 L 624.8,497.1 L 628.8,498.9 L 632.4,501.2 L 634.7,504.4 L 636.4,508.1 L 638.7,511.7 L 642.1,514.6 L 646.0,517.4 L 649.1,520.6 L 650.4,525.0 L 650.3,530.4 L 650.3,536.0 L 651.7,540.7 L 654.8,544.2 L 658.6,547.1 L 662.2,550.2 L 665.0,553.9 L 667.8,557.7 L 671.5,560.5 L 676.3,561.9 L 681.6,562.4 L 686.4,563.5 L 689.8,566.3 L 692.0,570.7 L 693.9,575.4 L 696.5,579.3 L 699.8,582.0 L 703.4,584.5 L 706.3,587.7 L 708.3,591.9 L 710.2,596.4 L 713.5,600.1 L 718.4,602.6 L 724.5,604.4 L 730.2,606.7 L 734.5,610.4 L 737.0,615.5 L 739.5,620.5 L 742.4,624.7 L 745.6,628.3 L 748.4,631.7 L 750.6,635.1 L 752.4,638.0 L 754.4,640.0 L 765.6,630.0 L 763.7,628.1 L 761.8,625.3 L 759.6,622.0 L 756.7,618.7 L 753.5,615.1 L 750.4,610.9 L 747.9,605.9 L 745.2,600.9 L 740.9,597.2 L 735.0,594.8 L 728.8,593.0 L 723.7,590.4 L 720.2,586.6 L 718.0,581.9 L 715.6,577.5 L 712.4,574.1 L 708.5,571.4 L 704.9,568.6 L 702.2,564.7 L 700.2,560.0 L 697.9,555.7 L 694.6,553.0 L 689.9,552.0 L 684.7,551.8 L 680.1,550.7 L 676.7,548.3 L 674.3,544.9 L 671.8,541.6 L 668.5,539.0 L 664.8,536.5 L 661.9,533.3 L 660.6,528.9 L 660.8,523.6 L 660.9,518.4 L 659.6,514.2 L 656.5,511.0 L 652.5,508.4 L 649.1,505.5 L 646.7,502.0 L 644.9,498.2 L 642.4,494.9 L 638.8,492.6 L 634.6,490.8 L 631.4,488.5 L 630.1,485.1 L 630.5,480.7 L 631.1,476.3 L 630.7,472.6 L 628.8,470.0 L 626.3,467.7 L 624.4,465.2 L 623.4,462.0 L 622.6,458.8 L 620.7,456.2 L 617.2,454.6 L 612.7,453.5 L 609.0,451.8 L 607.3,449.0 L 607.5,445.5 L 608.3,441.7 L 608.2,438.4 L 606.9,435.4 L 605.3,432.4 L 604.7,429.0 L 605.0,424.9 L 605.0,420.6 L 603.4,416.9 L 599.5,414.6 L 594.4,413.7 L 589.7,413.0 L 585.9,411.4 L 582.9,408.5 L 579.7,405.3 L 575.7,403.0 L 571.2,401.7 L 566.6,400.1 L 562.6,397.2 L 559.1,392.7 L 555.6,388.0 L 551.5,384.6 L 546.4,383.5 L 541.0,384.0 L 535.7,384.6 L 530.9,384.2 L 526.2,383.0 L 521.3,382.4 L 516.3,383.3 L 511.5,385.5 L 506.7,387.5 L 501.9,387.5 L 496.9,385.5 L 491.9,382.6 L 487.2,380.6 L 482.8,380.4 L 478.5,381.3 L 474.3,381.7 L 470.5,380.8 L 467.2,378.9 L 464.0,377.4 L 460.0,376.9 L 454.8,376.9 L 449.6,376.0 L 445.6,373.3 L 443.3,369.0 L 441.7,363.9 L 439.7,359.2 L 436.5,355.7 L 432.6,352.8 L 428.8,349.9 L 425.4,346.1 L 421.5,342.2 L 416.4,339.9 L 410.9,340.5 L 405.8,343.5 L 401.0,347.1 L 396.3,349.5 L 391.1,350.3 L 385.6,350.5 L 380.2,351.5 L 375.0,353.7 L 370.0,356.3 L 364.7,357.8 L 358.8,357.6 L 352.8,356.5 L 347.4,356.1 L 342.7,357.6 L 338.6,361.1 L 334.7,365.2 L 330.7,368.3 L 326.2,370.3 L 321.6,371.9 L 317.5,374.3 L 313.9,377.8 L 310.3,381.2 L 306.1,383.2 L 301.3,382.8 L 296.4,380.9 L 292.0,379.1 L 288.5,378.7 L 285.2,379.8 L 281.7,380.9 L 278.3,380.6 L 275.2,379.0 L 272.1,377.2 L 268.4,376.4 L 263.7,376.8 L 258.8,377.1 L 254.6,376.1 L 251.7,373.1 L 249.6,368.8 L 247.2,364.8 L 243.8,362.1 L 239.8,360.8 L 235.7,359.8 L 231.8,357.9 L 228.1,355.2 L 224.2,352.9 L 219.7,352.4 L 214.8,354.0 L 209.7,356.4 L 205.0,357.8 L 200.7,357.3 L 196.5,355.5 L 192.2,354.0 L 187.8,353.8 L 183.5,354.7 L 179.3,355.1 L 174.9,354.3 L 169.7,352.7 L 164.1,352.1 L 159.0,353.8 L 154.8,357.7 L 151.3,362.8 L 147.6,367.2 L 143.1,370.2 L 138.4,372.4 L 134.0,374.9 L 130.3,377.9 L 126.8,380.6 L 123.4,382.4 L 120.2,383.6 L 117.8,384.6 Z")} fill="none" stroke="#4A6E7C" strokeWidth="0.7" strokeLinejoin="round" />
+                <path d={G("M 354.6,281.7 L 353.3,282.6 L 352.2,284.0 L 351.1,285.8 L 349.5,287.6 L 347.6,289.4 L 346.1,291.7 L 345.6,295.0 L 346.1,299.0 L 345.6,302.1 L 343.3,303.9 L 339.5,304.6 L 335.7,305.2 L 333.1,306.5 L 332.1,308.5 L 331.9,310.8 L 331.2,312.6 L 329.7,314.2 L 328.3,315.9 L 328.5,317.6 L 330.8,319.1 L 334.1,320.4 L 336.5,321.8 L 336.6,323.4 L 334.8,324.8 L 332.5,325.7 L 331.1,326.6 L 330.5,328.0 L 329.5,329.6 L 327.4,330.3 L 324.3,329.8 L 321.1,329.1 L 318.7,329.8 L 317.1,332.6 L 316.0,336.7 L 314.6,340.4 L 312.3,342.6 L 309.3,343.6 L 306.3,344.5 L 304.0,346.4 L 302.5,349.1 L 301.0,351.3 L 298.5,352.4 L 294.6,352.9 L 290.3,353.8 L 287.3,355.8 L 286.5,359.0 L 287.1,362.7 L 287.8,366.2 L 287.3,369.2 L 286.2,371.8 L 285.4,374.5 L 285.4,377.2 L 285.5,379.6 L 284.9,381.6 L 283.7,383.1 L 282.6,384.2 L 287.4,385.8 L 288.4,384.6 L 289.6,383.0 L 290.1,380.9 L 290.0,378.4 L 289.9,375.8 L 290.5,373.2 L 291.6,370.5 L 291.9,367.6 L 291.2,364.2 L 290.4,360.7 L 291.1,357.7 L 293.9,355.8 L 298.0,355.1 L 301.6,354.9 L 303.7,354.1 L 304.9,352.0 L 306.2,349.5 L 308.4,347.7 L 311.2,346.7 L 314.1,345.7 L 316.3,343.4 L 317.7,339.7 L 318.8,335.5 L 320.4,332.6 L 322.9,331.8 L 326.2,332.3 L 329.5,332.6 L 331.8,331.6 L 332.9,329.7 L 333.6,327.9 L 335.1,326.6 L 337.4,325.3 L 339.2,323.7 L 339.0,321.9 L 336.6,320.3 L 333.2,319.0 L 330.9,317.6 L 330.6,316.0 L 331.9,314.5 L 333.3,313.1 L 333.8,311.5 L 333.9,309.4 L 334.8,307.5 L 337.3,306.2 L 341.0,305.6 L 344.7,304.9 L 346.9,303.1 L 347.4,299.9 L 346.8,295.9 L 347.2,292.6 L 348.7,290.2 L 350.5,288.3 L 352.0,286.5 L 353.1,284.7 L 354.2,283.2 L 355.4,282.3 Z")} fill="none" stroke="#4A6E7C" strokeWidth="0.7" strokeLinejoin="round" />
+                <path d={G("M 594.7,324.6 L 593.4,325.3 L 591.9,326.1 L 589.9,327.0 L 587.9,328.3 L 586.3,330.6 L 584.9,333.7 L 583.3,336.4 L 580.5,337.5 L 576.4,336.7 L 572.3,335.9 L 569.0,336.6 L 566.8,338.6 L 565.1,341.1 L 563.1,343.1 L 560.4,344.4 L 557.8,346.0 L 556.5,348.6 L 556.8,352.3 L 558.0,356.4 L 558.4,359.8 L 556.9,362.1 L 553.9,363.5 L 550.8,364.8 L 548.6,366.5 L 547.5,368.7 L 546.4,370.8 L 544.3,372.0 L 541.4,372.1 L 538.7,372.0 L 537.4,373.0 L 537.6,375.5 L 538.6,378.8 L 538.9,381.8 L 538.1,383.3 L 536.2,383.3 L 534.5,383.4 L 533.4,384.1 L 532.5,385.0 L 531.5,385.5 L 530.2,385.4 L 529.0,385.5 L 528.4,386.1 L 531.6,389.9 L 532.0,389.4 L 533.0,389.3 L 534.2,389.3 L 535.2,388.7 L 536.0,387.7 L 537.1,387.0 L 538.9,386.8 L 540.8,386.6 L 541.6,384.9 L 541.3,381.8 L 540.4,378.3 L 540.2,375.7 L 541.5,374.5 L 544.3,374.4 L 547.2,374.1 L 549.3,372.7 L 550.4,370.5 L 551.4,368.2 L 553.5,366.4 L 556.6,365.1 L 559.5,363.6 L 560.9,361.3 L 560.4,357.8 L 559.1,353.8 L 558.6,350.1 L 559.8,347.5 L 562.2,346.0 L 564.7,344.7 L 566.5,342.8 L 568.1,340.3 L 570.2,338.2 L 573.4,337.5 L 577.5,338.2 L 581.5,339.0 L 584.1,337.8 L 585.7,335.0 L 587.0,331.9 L 588.6,329.5 L 590.6,328.1 L 592.5,327.2 L 594.0,326.2 L 595.3,325.4 Z")} fill="none" stroke="#4A6E7C" strokeWidth="0.7" strokeLinejoin="round" />
+                <path d={G("M 724.6,419.7 L 723.3,421.1 L 721.9,423.1 L 720.8,425.8 L 719.9,429.1 L 718.7,432.5 L 716.1,435.2 L 712.0,436.9 L 707.4,438.2 L 704.0,440.3 L 701.9,443.4 L 700.2,446.7 L 697.9,449.1 L 695.1,450.4 L 692.6,451.2 L 691.0,452.8 L 689.8,456.0 L 688.0,459.6 L 685.5,461.8 L 682.6,461.7 L 679.8,459.6 L 677.2,457.4 L 674.5,456.4 L 671.9,456.6 L 669.2,457.0 L 666.4,456.4 L 663.0,455.0 L 659.3,454.5 L 656.2,456.2 L 654.7,460.0 L 654.5,464.5 L 654.1,468.4 L 652.3,471.2 L 649.4,473.3 L 646.5,475.5 L 644.4,478.3 L 642.8,481.4 L 640.9,484.1 L 638.3,486.1 L 635.7,487.9 L 633.8,489.7 L 633.0,491.6 L 632.6,493.3 L 637.4,496.7 L 637.9,494.9 L 638.7,492.8 L 640.4,490.8 L 643.0,489.1 L 645.4,487.0 L 647.2,484.2 L 648.7,481.2 L 650.6,478.4 L 653.4,476.2 L 656.1,474.2 L 657.6,471.5 L 657.8,467.7 L 657.6,463.4 L 658.5,459.8 L 661.0,458.3 L 664.2,458.9 L 667.1,460.3 L 669.6,460.8 L 672.1,460.3 L 674.6,460.0 L 677.2,460.9 L 679.9,463.0 L 682.8,464.9 L 685.9,465.0 L 688.6,462.6 L 690.6,458.7 L 692.2,455.4 L 694.0,453.5 L 696.7,452.4 L 699.6,450.9 L 701.9,448.3 L 703.5,444.9 L 705.6,441.7 L 708.9,439.4 L 713.4,438.0 L 717.5,436.2 L 720.0,433.5 L 721.1,430.0 L 721.8,426.6 L 722.9,423.8 L 724.2,421.8 L 725.4,420.3 Z")} fill="none" stroke="#4A6E7C" strokeWidth="0.7" strokeLinejoin="round" />
+                <path d={G("M 118.2,385.4 L 120.8,384.5 L 124.0,383.4 L 127.5,381.6 L 131.0,379.0 L 134.7,376.1 L 139.1,373.7 L 143.9,371.5 L 148.4,368.6 L 152.1,364.2 L 155.6,359.3 L 159.8,355.4 L 164.8,353.9 L 170.3,354.7 L 175.3,356.3 L 179.6,357.3 L 183.7,356.9 L 187.9,356.2 L 192.1,356.4 L 196.3,358.0 L 200.4,359.8 L 204.6,360.4 L 209.2,359.1 L 214.2,356.7 L 219.1,355.2 L 223.5,355.7 L 227.4,358.1 L 231.0,360.9 L 234.8,362.8 L 238.7,363.8 L 242.5,365.1 L 245.6,367.8 L 247.8,371.8 L 249.9,376.1 L 252.7,379.1 L 256.8,380.2 L 261.8,380.0 L 266.5,379.8 L 270.4,380.7 L 273.8,382.7 L 277.2,384.5 L 281.1,385.0 L 285.0,384.0 L 288.8,383.0 L 292.8,383.4 L 297.4,385.2 L 302.6,387.1 L 307.7,387.5 L 312.0,385.6 L 315.7,382.1 L 319.4,378.7 L 323.6,376.4 L 328.2,374.8 L 332.6,373.0 L 336.5,370.0 L 340.3,366.1 L 344.3,362.7 L 349.0,361.2 L 354.6,361.7 L 360.6,362.8 L 366.5,363.1 L 371.9,361.7 L 376.9,359.2 L 381.9,357.1 L 387.3,356.2 L 392.6,356.1 L 397.4,355.4 L 401.8,353.2 L 406.1,349.7 L 410.6,346.8 L 415.3,346.2 L 419.4,348.3 L 422.4,352.0 L 425.2,355.4 L 428.3,358.0 L 431.9,360.6 L 434.8,364.1 L 436.7,368.7 L 438.2,373.8 L 440.6,378.3 L 444.7,381.3 L 450.3,382.5 L 455.9,383.0 L 460.6,384.0 L 464.7,386.0 L 468.7,388.1 L 473.2,389.3 L 478.0,388.9 L 482.7,388.1 L 487.4,388.4 L 492.3,390.5 L 497.4,393.5 L 502.4,395.6 L 507.1,395.6 L 511.6,393.8 L 516.1,391.6 L 520.6,390.7 L 524.9,391.3 L 529.0,392.5 L 533.4,392.9 L 538.4,392.3 L 543.6,391.8 L 548.4,392.9 L 552.3,396.3 L 555.6,401.0 L 558.8,405.4 L 562.5,408.3 L 566.8,409.8 L 571.1,411.1 L 574.7,413.3 L 577.6,416.3 L 580.2,419.0 L 583.4,420.4 L 587.6,420.5 L 592.0,420.9 L 595.3,422.5 L 596.5,425.7 L 596.1,429.5 L 595.5,433.2 L 595.9,436.3 L 597.3,439.1 L 598.6,442.0 L 598.6,445.5 L 597.8,449.5 L 597.7,453.4 L 599.5,456.7 L 603.4,458.7 L 607.9,460.1 L 611.4,461.8 L 613.3,464.4 L 614.1,467.8 L 615.0,471.0 L 616.8,473.6 L 619.3,476.0 L 621.1,478.7 L 621.5,482.4 L 620.8,486.9 L 620.4,491.3 L 621.6,494.8 L 624.8,497.1 L 628.8,498.9 L 632.4,501.2 L 634.7,504.4 L 636.4,508.1 L 638.7,511.7 L 642.1,514.6 L 646.0,517.4 L 649.1,520.6 L 650.4,525.0 L 650.3,530.4 L 650.3,536.0 L 651.7,540.7 L 654.8,544.2 L 658.6,547.1 L 662.2,550.2 L 665.0,553.9 L 667.8,557.7 L 671.5,560.5 L 676.3,561.9 L 681.6,562.4 L 686.4,563.5 L 689.8,566.3 L 692.0,570.7 L 693.9,575.4 L 696.5,579.3 L 699.8,582.0 L 703.4,584.5 L 706.3,587.7 L 708.3,591.9 L 710.2,596.4 L 713.5,600.1 L 718.4,602.6 L 724.5,604.4 L 730.2,606.7 L 734.5,610.4 L 737.0,615.5 L 739.5,620.5 L 742.4,624.7 L 745.6,628.3 L 748.4,631.7 L 750.6,635.1 L 752.4,638.0 L 754.4,640.0 L 765.6,630.0 L 763.7,628.1 L 761.8,625.3 L 759.6,622.0 L 756.7,618.7 L 753.5,615.1 L 750.4,610.9 L 747.9,605.9 L 745.2,600.9 L 740.9,597.2 L 735.0,594.8 L 728.8,593.0 L 723.7,590.4 L 720.2,586.6 L 718.0,581.9 L 715.6,577.5 L 712.4,574.1 L 708.5,571.4 L 704.9,568.6 L 702.2,564.7 L 700.2,560.0 L 697.9,555.7 L 694.6,553.0 L 689.9,552.0 L 684.7,551.8 L 680.1,550.7 L 676.7,548.3 L 674.3,544.9 L 671.8,541.6 L 668.5,539.0 L 664.8,536.5 L 661.9,533.3 L 660.6,528.9 L 660.8,523.6 L 660.9,518.4 L 659.6,514.2 L 656.5,511.0 L 652.5,508.4 L 649.1,505.5 L 646.7,502.0 L 644.9,498.2 L 642.4,494.9 L 638.8,492.6 L 634.6,490.8 L 631.4,488.5 L 630.1,485.1 L 630.5,480.7 L 631.1,476.3 L 630.7,472.6 L 628.8,470.0 L 626.3,467.7 L 624.4,465.2 L 623.4,462.0 L 622.6,458.8 L 620.7,456.2 L 617.2,454.6 L 612.7,453.5 L 609.0,451.8 L 607.3,449.0 L 607.5,445.5 L 608.3,441.7 L 608.2,438.4 L 606.9,435.4 L 605.3,432.4 L 604.7,429.0 L 605.0,424.9 L 605.0,420.6 L 603.4,416.9 L 599.5,414.6 L 594.4,413.7 L 589.7,413.0 L 585.9,411.4 L 582.9,408.5 L 579.7,405.3 L 575.7,403.0 L 571.2,401.7 L 566.6,400.1 L 562.6,397.2 L 559.1,392.7 L 555.6,388.0 L 551.5,384.6 L 546.4,383.5 L 541.0,384.0 L 535.7,384.6 L 530.9,384.2 L 526.2,383.0 L 521.3,382.4 L 516.3,383.3 L 511.5,385.5 L 506.7,387.5 L 501.9,387.5 L 496.9,385.5 L 491.9,382.6 L 487.2,380.6 L 482.8,380.4 L 478.5,381.3 L 474.3,381.7 L 470.5,380.8 L 467.2,378.9 L 464.0,377.4 L 460.0,376.9 L 454.8,376.9 L 449.6,376.0 L 445.6,373.3 L 443.3,369.0 L 441.7,363.9 L 439.7,359.2 L 436.5,355.7 L 432.6,352.8 L 428.8,349.9 L 425.4,346.1 L 421.5,342.2 L 416.4,339.9 L 410.9,340.5 L 405.8,343.5 L 401.0,347.1 L 396.3,349.5 L 391.1,350.3 L 385.6,350.5 L 380.2,351.5 L 375.0,353.7 L 370.0,356.3 L 364.7,357.8 L 358.8,357.6 L 352.8,356.5 L 347.4,356.1 L 342.7,357.6 L 338.6,361.1 L 334.7,365.2 L 330.7,368.3 L 326.2,370.3 L 321.6,371.9 L 317.5,374.3 L 313.9,377.8 L 310.3,381.2 L 306.1,383.2 L 301.3,382.8 L 296.4,380.9 L 292.0,379.1 L 288.5,378.7 L 285.2,379.8 L 281.7,380.9 L 278.3,380.6 L 275.2,379.0 L 272.1,377.2 L 268.4,376.4 L 263.7,376.8 L 258.8,377.1 L 254.6,376.1 L 251.7,373.1 L 249.6,368.8 L 247.2,364.8 L 243.8,362.1 L 239.8,360.8 L 235.7,359.8 L 231.8,357.9 L 228.1,355.2 L 224.2,352.9 L 219.7,352.4 L 214.8,354.0 L 209.7,356.4 L 205.0,357.8 L 200.7,357.3 L 196.5,355.5 L 192.2,354.0 L 187.8,353.8 L 183.5,354.7 L 179.3,355.1 L 174.9,354.3 L 169.7,352.7 L 164.1,352.1 L 159.0,353.8 L 154.8,357.7 L 151.3,362.8 L 147.6,367.2 L 143.1,370.2 L 138.4,372.4 L 134.0,374.9 L 130.3,377.9 L 126.8,380.6 L 123.4,382.4 L 120.2,383.6 L 117.8,384.6 Z")} fill="#7FA3B4" />
+                <path d={G("M 354.6,281.7 L 353.3,282.6 L 352.2,284.0 L 351.1,285.8 L 349.5,287.6 L 347.6,289.4 L 346.1,291.7 L 345.6,295.0 L 346.1,299.0 L 345.6,302.1 L 343.3,303.9 L 339.5,304.6 L 335.7,305.2 L 333.1,306.5 L 332.1,308.5 L 331.9,310.8 L 331.2,312.6 L 329.7,314.2 L 328.3,315.9 L 328.5,317.6 L 330.8,319.1 L 334.1,320.4 L 336.5,321.8 L 336.6,323.4 L 334.8,324.8 L 332.5,325.7 L 331.1,326.6 L 330.5,328.0 L 329.5,329.6 L 327.4,330.3 L 324.3,329.8 L 321.1,329.1 L 318.7,329.8 L 317.1,332.6 L 316.0,336.7 L 314.6,340.4 L 312.3,342.6 L 309.3,343.6 L 306.3,344.5 L 304.0,346.4 L 302.5,349.1 L 301.0,351.3 L 298.5,352.4 L 294.6,352.9 L 290.3,353.8 L 287.3,355.8 L 286.5,359.0 L 287.1,362.7 L 287.8,366.2 L 287.3,369.2 L 286.2,371.8 L 285.4,374.5 L 285.4,377.2 L 285.5,379.6 L 284.9,381.6 L 283.7,383.1 L 282.6,384.2 L 287.4,385.8 L 288.4,384.6 L 289.6,383.0 L 290.1,380.9 L 290.0,378.4 L 289.9,375.8 L 290.5,373.2 L 291.6,370.5 L 291.9,367.6 L 291.2,364.2 L 290.4,360.7 L 291.1,357.7 L 293.9,355.8 L 298.0,355.1 L 301.6,354.9 L 303.7,354.1 L 304.9,352.0 L 306.2,349.5 L 308.4,347.7 L 311.2,346.7 L 314.1,345.7 L 316.3,343.4 L 317.7,339.7 L 318.8,335.5 L 320.4,332.6 L 322.9,331.8 L 326.2,332.3 L 329.5,332.6 L 331.8,331.6 L 332.9,329.7 L 333.6,327.9 L 335.1,326.6 L 337.4,325.3 L 339.2,323.7 L 339.0,321.9 L 336.6,320.3 L 333.2,319.0 L 330.9,317.6 L 330.6,316.0 L 331.9,314.5 L 333.3,313.1 L 333.8,311.5 L 333.9,309.4 L 334.8,307.5 L 337.3,306.2 L 341.0,305.6 L 344.7,304.9 L 346.9,303.1 L 347.4,299.9 L 346.8,295.9 L 347.2,292.6 L 348.7,290.2 L 350.5,288.3 L 352.0,286.5 L 353.1,284.7 L 354.2,283.2 L 355.4,282.3 Z")} fill="#7FA3B4" />
+                <path d={G("M 594.7,324.6 L 593.4,325.3 L 591.9,326.1 L 589.9,327.0 L 587.9,328.3 L 586.3,330.6 L 584.9,333.7 L 583.3,336.4 L 580.5,337.5 L 576.4,336.7 L 572.3,335.9 L 569.0,336.6 L 566.8,338.6 L 565.1,341.1 L 563.1,343.1 L 560.4,344.4 L 557.8,346.0 L 556.5,348.6 L 556.8,352.3 L 558.0,356.4 L 558.4,359.8 L 556.9,362.1 L 553.9,363.5 L 550.8,364.8 L 548.6,366.5 L 547.5,368.7 L 546.4,370.8 L 544.3,372.0 L 541.4,372.1 L 538.7,372.0 L 537.4,373.0 L 537.6,375.5 L 538.6,378.8 L 538.9,381.8 L 538.1,383.3 L 536.2,383.3 L 534.5,383.4 L 533.4,384.1 L 532.5,385.0 L 531.5,385.5 L 530.2,385.4 L 529.0,385.5 L 528.4,386.1 L 531.6,389.9 L 532.0,389.4 L 533.0,389.3 L 534.2,389.3 L 535.2,388.7 L 536.0,387.7 L 537.1,387.0 L 538.9,386.8 L 540.8,386.6 L 541.6,384.9 L 541.3,381.8 L 540.4,378.3 L 540.2,375.7 L 541.5,374.5 L 544.3,374.4 L 547.2,374.1 L 549.3,372.7 L 550.4,370.5 L 551.4,368.2 L 553.5,366.4 L 556.6,365.1 L 559.5,363.6 L 560.9,361.3 L 560.4,357.8 L 559.1,353.8 L 558.6,350.1 L 559.8,347.5 L 562.2,346.0 L 564.7,344.7 L 566.5,342.8 L 568.1,340.3 L 570.2,338.2 L 573.4,337.5 L 577.5,338.2 L 581.5,339.0 L 584.1,337.8 L 585.7,335.0 L 587.0,331.9 L 588.6,329.5 L 590.6,328.1 L 592.5,327.2 L 594.0,326.2 L 595.3,325.4 Z")} fill="#7FA3B4" />
+                <path d={G("M 724.6,419.7 L 723.3,421.1 L 721.9,423.1 L 720.8,425.8 L 719.9,429.1 L 718.7,432.5 L 716.1,435.2 L 712.0,436.9 L 707.4,438.2 L 704.0,440.3 L 701.9,443.4 L 700.2,446.7 L 697.9,449.1 L 695.1,450.4 L 692.6,451.2 L 691.0,452.8 L 689.8,456.0 L 688.0,459.6 L 685.5,461.8 L 682.6,461.7 L 679.8,459.6 L 677.2,457.4 L 674.5,456.4 L 671.9,456.6 L 669.2,457.0 L 666.4,456.4 L 663.0,455.0 L 659.3,454.5 L 656.2,456.2 L 654.7,460.0 L 654.5,464.5 L 654.1,468.4 L 652.3,471.2 L 649.4,473.3 L 646.5,475.5 L 644.4,478.3 L 642.8,481.4 L 640.9,484.1 L 638.3,486.1 L 635.7,487.9 L 633.8,489.7 L 633.0,491.6 L 632.6,493.3 L 637.4,496.7 L 637.9,494.9 L 638.7,492.8 L 640.4,490.8 L 643.0,489.1 L 645.4,487.0 L 647.2,484.2 L 648.7,481.2 L 650.6,478.4 L 653.4,476.2 L 656.1,474.2 L 657.6,471.5 L 657.8,467.7 L 657.6,463.4 L 658.5,459.8 L 661.0,458.3 L 664.2,458.9 L 667.1,460.3 L 669.6,460.8 L 672.1,460.3 L 674.6,460.0 L 677.2,460.9 L 679.9,463.0 L 682.8,464.9 L 685.9,465.0 L 688.6,462.6 L 690.6,458.7 L 692.2,455.4 L 694.0,453.5 L 696.7,452.4 L 699.6,450.9 L 701.9,448.3 L 703.5,444.9 L 705.6,441.7 L 708.9,439.4 L 713.4,438.0 L 717.5,436.2 L 720.0,433.5 L 721.1,430.0 L 721.8,426.6 L 722.9,423.8 L 724.2,421.8 L 725.4,420.3 Z")} fill="#7FA3B4" />
+                <path d={G("M150 490 Q156 478 170 482 Q184 484 180 493 Q174 502 160 498 Q148 497 150 490 Z")} fill="#8FB0AE" stroke="#3F5F66" strokeWidth="0.8" strokeLinecap="round" strokeLinejoin="round" />
+                <path d={G("M818 508 Q826 497 842 501 Q858 505 851 515 Q840 524 828 518 Q814 516 818 508 Z")} fill="#8FB0AE" stroke="#3F5F66" strokeWidth="0.8" strokeLinecap="round" strokeLinejoin="round" />
+                {[...MONTANHAS].sort((a, b) => fundo(a[0], a[1]) - fundo(b[0], b[1])).map(([x, y, escala], i) => (
+                  <use key={`pico-${i}`} href={`#monte${(x + y) % 3}`} transform={`${T(x, y)} scale(${escala})`} />
+                ))}
+              </g>
+
+              {/* Nomes dos ducados no zoom intermediário */}
+              {REGIOES_REINOS.filter((reg) => mostrarDucados || reg.id === activeRegionId).map((reg) => (
+                  <g key={`ducados-${reg.id}`}>
+                    {[...DUCADOS[reg.id]].sort((a, b) => fundo(a.x, a.y) - fundo(b.x, b.y)).map((ducado) => (
+                      <g key={ducado.nome}>
+                      <image
+                        href={imagemCapitalDucado}
+                        transform={T(ducado.x, ducado.y)}
+                        x={-16}
+                        y={-26}
+                        width={32}
+                        height={36}
+                        style={{ cursor: "pointer" }}
+                        onClick={() => selectDucado(ducado.nome, reg.nome)}
+                      />
+                      </g>
+                    ))}
+                  </g>
+                ))}
+
               {/* Nomes das regiões */}
-              {REGIOES_REINOS.map((reg) => {
+              {REGIOES_REINOS.filter((reg) => !mostrarDucados && reg.id !== activeRegionId).map((reg) => {
                 const [x, y] = LABELS_REGIOES[reg.id];
                 return (
                   <text
                     key={`label-${reg.id}`}
-                    x={x}
-                    y={y}
+                    transform={T(x, y)}
                     textAnchor="middle"
-                    fontSize={mostrarDucados ? 22 : 28}
+                    fontSize={mostrarDucados ? 19 : 24}
                     fontFamily="Georgia, serif"
                     fontWeight="bold"
                     letterSpacing="1.5"
@@ -455,66 +1073,106 @@ export const MundoReinos: React.FC<Props> = ({
                 );
               })}
 
-              {/* Capitais regionais logo abaixo do nome da região */}
-              {mostrarDucados &&
-                CAPITAIS.map((capital) => (
-                  <g
-                    key={capital.regiao}
-                    className="cursor-pointer"
-                    onClick={() => {
-                      const region = REGIOES_REINOS.find((item) => item.nome === capital.regiao);
-                      if (region) selectRegion(region);
-                    }}
-                  >
-                      <circle
-                      cx={capital.x}
-                      cy={capital.y}
-                      r="20"
-                      fill="#D4AF6A"
-                      fillOpacity="0.28"
-                      stroke="#D4AF6A"
-                      strokeWidth="1"
-                    />
-                    <circle cx={capital.x} cy={capital.y} r="12" fill="#2D1A0E" stroke="#D4AF6A" strokeWidth="2.5" />
-                    <circle cx={capital.x} cy={capital.y} r="4.5" fill="#F3DFB6" />
-                    <g transform={`translate(${capital.x} ${capital.y + 21})`}>
-                      <rect
-                        x="-36"
-                        y="-8.5"
-                        width="72"
-                        height="17"
-                        rx="2"
-                        fill="#F1E3C6"
-                        stroke="#7D5B34"
-                        strokeWidth="1.2"
-                      />
-                      <text
-                        x="0"
-                        y="3.5"
-                        textAnchor="middle"
-                        fontSize="9"
-                        fontFamily="Georgia, serif"
-                        fontWeight="bold"
-                        fill="#3E2714"
-                      >
-                        {capital.regiao.toUpperCase()}
-                      </text>
+              {/* Florestas: clique para coletar madeira */}
+              {/* Mapa político: só as concentrações de árvores, sem coleta */}
+              {modo === "politico" && (
+                <g style={{ pointerEvents: "none" }}>
+                  {FLORESTAS.map(([x, y]) => (
+                    <g key={`mata-${x}-${y}`} transform={T(x, y)}>
+                      {[[-12, -14], [2, -17], [15, -12], [-22, -5], [-7, -6], [8, -4], [23, -2], [-15, 5], [0, 4], [15, 8], [-6, 14], [7, 16]].map(([dx, dy]) => (
+                        <use key={`${dx}-${dy}`} href={(dx + dy) % 3 === 0 ? "#pinheiro" : "#carvalho"} x={dx} y={dy} />
+                      ))}
                     </g>
-                    </g>
-                ))}
-              
+                  ))}
+                </g>
+              )}
 
-              {/* Nomes dos ducados no zoom intermediário */}
-              {mostrarDucados &&
-                REGIOES_REINOS.map((reg) => (
-                  <g key={`ducados-${reg.id}`}>
-                    {DUCADOS[reg.id].map((ducado) => (
+              {modo === "recursos" && FLORESTAS.filter(([x, y]) =>
+                Object.values(CAPITAIS).every((c) => Math.hypot(c.x - x, c.y - y) > 60)
+              ).map(([x, y]) => (
+                <g
+                  key={`floresta-${x}-${y}`}
+                  transform={T(x, y)}
+                  style={{ cursor: "pointer" }}
+                  onClick={() => {
+                    onColetar?.("Serraria");
+                    abrirAba("Recursos", true);
+                  }}
+                >
+                  <title>Floresta: coletar madeira</title>
+                  <ellipse rx="38" ry="30" fill="#4E6A3A" fillOpacity="0.35" />
+                  {/* pinheiros, de trás para a frente */}
+                  {[[1, -23], [8, -19], [19, -18], [-10, -17], [-21, -15], [-2, -13], [-30, -12], [28, -10], [19, -9], [-11, -8], [-19, -7], [4, -7], [-3, -4], [12, -4], [-34, -2], [34, -2], [23, -1], [3, 4], [-5, 4], [11, 4], [-14, 5], [-27, 6], [32, 8], [20, 10], [-1, 12], [9, 13], [-22, 13], [-30, 14], [-10, 15], [25, 18], [17, 22], [-16, 22], [8, 22], [-3, 22]].sort((a, b) => a[1] - b[1]).map(([dx, dy], i) => (
+                    <use
+                      key={i}
+                      href={i % 3 === 0 ? "#pinheiro" : "#carvalho"}
+                      transform={`translate(${dx} ${dy * 0.7}) scale(${0.75 + (i % 4) * 0.1})`}
+                    />
+                  ))}
+                </g>
+              ))}
+
+              {/* Jazidas de pedra e de ferro */}
+              {modo === "recursos" && [...JAZIDAS].sort((a, b) => fundo(a.x, a.y) - fundo(b.x, b.y)).map(({ local, x, y }) => {
+                  const ferro = local === "Minas de ferro";
+                  return (
+                    <g
+                      key={`jazida-${x}-${y}`}
+                      transform={T(x, y)}
+                      style={{ cursor: "pointer" }}
+                      onClick={() => {
+                        onColetar?.(local);
+                        abrirAba("Recursos", true);
+                      }}
+                    >
+                      <title>{ferro ? "Mina de ferro: coletar minério" : "Pedreira: coletar pedra"}</title>
+                      <circle r="24" fill="transparent" />
+                      {[[-12, -4, 0.8], [8, -7, 1], [-2, 3, 1.25], [15, 5, 0.75], [-17, 8, 0.7]].map(([dx, dy, k]) => (
+                        <g key={`${dx}-${dy}`} transform={`translate(${dx} ${dy}) scale(${k})`}>
+                          <path d="M-11 7 L-8 -4 L0 -10 L9 -3 L12 7 Z" fill={ferro ? "#4A4240" : "#B9B6AC"} stroke="#22201D" strokeWidth="1.3" />
+                          <path d="M0 -10 L9 -3 L12 7 L2 7 L3 -2 Z" fill={ferro ? "#322C2B" : "#8D8A82"} />
+                          {ferro && <path d="M-6 0 l4 -3 l2 4 Z M3 1 l4 1 l-2 4 Z" fill="#D9803F" />}
+                        </g>
+                      ))}
+                    </g>
+                  );
+                })}
+
+              {/* Capitais: só o contorno do território */}
+              {REGIOES_REINOS.filter((reg) => mostrarDucados || reg.id === activeRegionId).map((reg) => (
+                <g
+                  key={`capital-${reg.id}`}
+                  style={{ cursor: "pointer" }}
+                  onClick={() => selectDucado(`Capital de ${reg.nome}`, reg.nome)}
+                >
+                  <circle
+                    transform={T(CAPITAIS[reg.id].x, CAPITAIS[reg.id].y)}
+                    r="26"
+                    fill="transparent"
+                    stroke="#FFD97A"
+                    strokeWidth="2"
+                  />
+                  <image
+                    href={imagemCapital}
+                    transform={T(CAPITAIS[reg.id].x, CAPITAIS[reg.id].y)}
+                    x={-24}
+                    y={-40}
+                    width={48}
+                    height={54}
+                  />
+                </g>
+              ))}
+
+              {/* Nomes dos ducados, por cima de florestas, montanhas e castelos */}
+              {REGIOES_REINOS.filter((reg) => mostrarDucados || reg.id === activeRegionId).map((reg) => (
+                <g key={`nomes-${reg.id}`}>
+                  {DUCADOS[reg.id].map((ducado) => (
+                    <g key={ducado.nome}>
                       <text
-                        key={ducado.nome}
-                        x={ducado.x}
-                        y={ducado.y}
+                        y={22}
+                        transform={T(ducado.x, ducado.y)}
                         textAnchor="middle"
-                        fontSize="14"
+                        fontSize="12"
                         fontFamily="Georgia, serif"
                         fontWeight="bold"
                         fill="#F0E4C8"
@@ -526,56 +1184,113 @@ export const MundoReinos: React.FC<Props> = ({
                       >
                         {ducado.nome}
                       </text>
-                    ))}
-                  </g>
-                ))}
+                    </g>
+                  ))}
+                </g>
+              ))}
 
               {/* Área reservada para os feudos, a integrar quando houver dados dos jogadores */}
             </g>
 
-            <path d={CONTORNO_EXTERNO} fill="none" stroke="#1E1B18" strokeWidth="5" strokeLinejoin="round" />
+            <path d={G(CONTORNO_EXTERNO)} fill="none" stroke="#1E1B18" strokeWidth="2.2" strokeLinejoin="round" />
+            </>
+            )}
+
+            {/* Pontes de terra: desenhadas por último, para emendar nos litorais */}
+            <g>
+              {/* a ponte para na linha do litoral, que vira a divisa com o território neutro */}
+              <mask id="emenda" maskUnits="userSpaceOnUse" x="-5000" y="-5000" width="11000" height="11000">
+                <rect x="-5000" y="-5000" width="11000" height="11000" fill="white" />
+                {[CONTORNO_EXTERNO, ...OUTROS_CONTINENTES.map((c) => c.d)].map((d, i) => (
+                  <path key={i} d={G(d)} fill="black" stroke="black" strokeWidth="2.2" />
+                ))}
+              </mask>
+              {/* as margens só aparecem sobre o mar */}
+              <mask id="so-no-mar" maskUnits="userSpaceOnUse" x="-5000" y="-5000" width="11000" height="11000">
+                <rect x="-5000" y="-5000" width="11000" height="11000" fill="white" />
+                {[CONTORNO_EXTERNO, ...OUTROS_CONTINENTES.map((c) => c.d)].map((d, i) => (
+                  <path key={i} d={G(d)} fill="black" />
+                ))}
+              </mask>
+              {PONTES_DE_TERRA.map((p) => (
+                <g key={p.nome}>
+                  <g
+                    mask="url(#emenda)"
+                    style={{ cursor: "pointer" }}
+                    onClick={() => selectOutro(p.nome, "Território neutro: não pertence a nenhum reino")}
+                  >
+                    <path d={G(p.area)} fill="url(#grama)" />
+                    {modo === "politico" && <path d={G(p.area)} fill="#C8C2B4" fillOpacity="0.7" />}
+                  </g>
+                  <g mask="url(#so-no-mar)" style={{ pointerEvents: "none" }} fill="none" stroke="#1E1B18" strokeWidth="2.2">
+                    {p.bordas.map((borda, i) => (
+                      <path key={i} d={G(borda)} />
+                    ))}
+                  </g>
+                </g>
+              ))}
+            </g>
+            </g>
           </g>
         </svg>
       </div>
 
-      {/* Painel da região */}
-      {painelRegiao && (
-        <section className="absolute left-3 top-14 z-30 w-[min(300px,88%)] rounded-lg border border-[#9B875E] bg-[#202A2B] p-4 shadow-xl">
+      {/* Informações da região ou do ducado */}
+      {(painelRegiao || painelDucado || painelOutro) && (
+        <section
+          style={{
+            position: "absolute", left: 12, right: 76, bottom: 56, maxWidth: 360, zIndex: 25,
+            background: "#202A2B", border: "1px solid #9B875E", borderRadius: 8,
+            padding: 12, fontFamily: "Georgia, serif",
+          }}
+        >
           <button
             type="button"
-            onClick={() => setPainelRegiao(null)}
-            className="float-right rounded px-2 py-1 hover:bg-white/10"
+            onClick={() => {
+              setPainelRegiao(null);
+              setPainelDucado(null);
+              setPainelOutro(null);
+              setRegiaoAberta(null);
+            }}
+            style={{ float: "right", background: "none", border: "none", color: "inherit", fontSize: 20, cursor: "pointer" }}
             aria-label="Fechar painel"
           >
             ×
           </button>
-          <h2 className="mb-2 text-xl font-bold text-[#E4C990]">{painelRegiao.nome}</h2>
-          <p className="mb-1 text-sm">Posição: {painelRegiao.posicao}</p>
-          <p className="mb-3 text-sm">Capital regional independente.</p>
-          <h3 className="mb-1 text-sm font-semibold">Ducados</h3>
-          <ul className="list-inside list-disc text-sm">
-            {DUCADOS[painelRegiao.id].map((ducado) => (
-              <li key={ducado.nome}>{ducado.nome}</li>
-            ))}
-          </ul>
+          <strong style={{ color: "#E4C990" }}>{painelOutro?.nome ?? painelDucado?.nome ?? painelRegiao?.nome}</strong>
+          <div style={{ fontSize: 13 }}>
+            {painelOutro
+              ? painelOutro.detalhe
+              : painelDucado
+              ? painelDucado.nome.startsWith("Capital")
+                ? "Território da capital, separado dos ducados"
+                : `Ducado de ${painelDucado.regiao}`
+              : `Posição: ${painelRegiao?.posicao}. Clique em um ducado ou na capital.`}
+          </div>
+          {/* BOTÃO ENTRAR NA CAPITAL */}
+          {painelDucado && (
+            <button
+              type="button"
+              onClick={() => {
+                setAbaAtiva(null);
+                setCapitalAberta({
+                  nome: painelDucado.nome.startsWith("Capital")
+                    ? painelDucado.nome
+                    : `Capital de ${painelDucado.nome}`,
+                  regiao: painelDucado.regiao,
+                });
+              }}
+              style={{
+                marginTop: 10, background: "#806039", color: "#FFF0CF", border: "1px solid #D6B36A",
+                borderRadius: 6, padding: "8px 22px", fontFamily: "Georgia, serif", letterSpacing: 2, cursor: "pointer",
+              }}
+            >
+              ENTRAR
+            </button>
+          )}
         </section>
       )}
 
-      {/* Painel do ducado */}
-      {painelDucado && (
-        <section className="absolute bottom-3 left-1/2 z-30 w-[min(360px,92%)] -translate-x-1/2 rounded-lg border border-[#9B875E] bg-[#202A2B] p-4 shadow-xl">
-          <button
-            type="button"
-            onClick={() => setPainelDucado(null)}
-            className="absolute right-3 top-2 rounded px-2 py-1 hover:bg-white/10"
-            aria-label="Fechar painel"
-          >
-            ×
-          </button>
-          <h2 className="mb-1 pr-8 text-lg font-bold text-[#E4C990]">{painelDucado.nome}</h2>
-          <p className="text-sm">Região: {painelDucado.regiao}</p>
-        </section>
-      )}
       <nav
       style={{
        position: "absolute",
@@ -594,10 +1309,10 @@ export const MundoReinos: React.FC<Props> = ({
        fontSize: "12px",
               }}
               >
-       <button type="button" style={{ background: "none", border: "none", color: "inherit", cursor: "pointer" }}>
+       <button type="button" onClick={() => abrirAba("Perfil")} style={{ background: "none", border: "none", color: "inherit", cursor: "pointer" }}>
          Perfil
        </button>
-       <button type="button" style={{ background: "none", border: "none", color: "inherit", cursor: "pointer" }}>
+       <button type="button" onClick={() => abrirAba("Bolsa")} style={{ background: "none", border: "none", color: "inherit", cursor: "pointer" }}>
           Bolsa
        </button>
        <button type="button" style={{ background: "none", border: "none", color: "inherit", cursor: "pointer" }}>
@@ -667,6 +1382,7 @@ export const MundoReinos: React.FC<Props> = ({
           </button>
           <button
           type="button"
+          onClick={() => abrirAba("Recursos")}
           style={{
           display: "flex",
           flexDirection: "column",
@@ -704,7 +1420,7 @@ export const MundoReinos: React.FC<Props> = ({
     <button 
     type="button" 
     aria-label="Ação rápida"
-    onClick={() => setAbaAtiva((atual) => (atual === "Ação rápida" ? null : "Ação rápida"))}
+    onClick={() => abrirAba("Ação rápida")}
     style={{
       position: "absolute",
       bottom:"56px",
@@ -721,48 +1437,156 @@ export const MundoReinos: React.FC<Props> = ({
       cursor: "pointer",
     }}>
     +
-          {AbaAtiva && (
+    </button>
+      {AbaAtiva && (
         <section
           style={{
-            position: "absolute",
-            top: "56px",
-            left: "86px",
-            right: "12px",
-            maxWidth: "340px",
-            zIndex: 30,
-            backgroundColor: "rgba(45, 26, 14, 0.96)",
-            border: "1px solid #B08A47",
-            borderRadius: "10px",
-            padding: "14px",
-            color: "#F3DFB6",
-            boxShadow: "0 10px 25px rgba(0, 0, 0, 0.5)",
+            position: 'absolute', top: 56, bottom: 56, left: 86, right: 12,
+            maxWidth: 520, zIndex: 30, overflowY: 'auto', boxSizing: 'border-box',
+            background: 'rgba(45, 26, 14, 0.97)', border: '1px solid #B08A47',
+            borderRadius: 10, padding: 14, color: '#F3DFB6', fontFamily: 'Georgia, serif',
           }}
         >
           <button
             type="button"
             onClick={() => setAbaAtiva(null)}
             aria-label="Fechar janela"
-            style={{
-              float: "right",
-              background: "none",
-              border: "none",
-              color: "#D4AF6A",
-              fontSize: "18px",
-              cursor: "pointer",
-            }}
+            style={{ float: 'right', background: 'none', border: 'none', color: '#D4AF6A', fontSize: 22, cursor: 'pointer' }}
           >
             ×
           </button>
-          <h2 style={{ margin: "0 0 8px 0", fontSize: "16px", color: "#E4C990" }}>
-            {AbaAtiva}
-          </h2>
-          <p style={{ margin: 0, fontSize: "12px", color: "#D5C3A1" }}>
-            Conteúdo de {AbaAtiva} carregado por cima do mapa.
-          </p>
+          <h2 style={{ marginTop: 0, fontSize: 18 }}>{AbaAtiva}</h2>
+          {paineis[AbaAtiva] ?? <p>Em breve.</p>}
         </section>
       )}
 
-    </button>
+      {/* INTERFACE DA CAPITAL */}
+      {capitalAberta && (
+        <section
+          aria-label={capitalAberta.nome}
+          style={{
+            position: "absolute", inset: 0, zIndex: 40, overflowY: "auto", boxSizing: "border-box",
+            background: "#1B2A1F", color: "#F3DFB6", fontFamily: "Georgia, serif", padding: 16,
+          }}
+        >
+          <div style={{ maxWidth: 820, margin: "0 auto" }}>
+            <button
+              type="button"
+              onClick={() => setCapitalAberta(null)}
+              style={{
+                background: "#3B2313", color: "#F3DFB6", border: "1px solid #D4AF6A",
+                borderRadius: 6, padding: "10px 16px", cursor: "pointer",
+              }}
+            >
+              ← Voltar ao mapa
+            </button>
+            <h2 style={{ color: "#E4C990", fontSize: 26, letterSpacing: 2, margin: "18px 0 4px" }}>
+              {capitalAberta.nome}
+            </h2>
+            <p style={{ margin: "0 0 18px", color: "#C5B38E", fontSize: 14 }}>Região de {capitalAberta.regiao}</p>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 12 }}>
+              {CONSTRUCOES_DA_CAPITAL.map(([nome, descricao]) => {
+                const chave = `${capitalAberta.nome}|${nome}`;
+                const nivel = niveis[chave] ?? 0;
+                const pronta = nivel >= 1 ? IMAGENS_NIVEL_1[nome] : undefined;
+                return (
+                  <div
+                    key={nome}
+                    style={{
+                      background: "#2D1A0E", borderRadius: 8, padding: 12, textAlign: "center",
+                      border: pronta ? "2px solid #D4AF6A" : "2px dashed #B08A47",
+                    }}
+                  >
+                    <img
+                      src={pronta ?? imagemCanteiro}
+                      alt={pronta ? nome : `${nome}: canteiro de obras`}
+                      style={{ width: "100%", height: 130, objectFit: "contain" }}
+                    />
+                    <strong style={{ display: "block", fontSize: 18, margin: "6px 0 2px" }}>{nome}</strong>
+                    <div style={{ fontSize: 12, color: "#D4AF6A" }}>Nível {nivel}</div>
+                    <p style={{ margin: "4px 0 8px", fontSize: 13, color: "#C5B38E" }}>{descricao}</p>
+                    <button
+                      type="button"
+                      onClick={() => setCanteiro(nome)}
+                      style={{
+                        display: "block", width: "100%", marginBottom: 6, background: "#873D2B", color: "#FFF0CF",
+                        border: "1px solid #D6B36A", borderRadius: 6, padding: "8px 10px", cursor: "pointer",
+                      }}
+                    >
+                      Conferir canteiro
+                    </button>
+                    {/* botão provisório, só para testar a troca de imagem */}
+                    <button
+                      type="button"
+                      onClick={() => setNiveis((n) => ({ ...n, [chave]: nivel ? 0 : 1 }))}
+                      style={{
+                        background: "#806039", color: "#FFF0CF", border: "1px solid #D6B36A",
+                        borderRadius: 6, padding: "6px 10px", cursor: "pointer", fontSize: 12,
+                      }}
+                    >
+                      {nivel ? "Voltar ao nível 0" : "Testar nível 1"}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+      )}
+      {/* Canteiro: o que falta para o próximo nível */}
+      {capitalAberta && canteiro && (() => {
+        const nivel = niveis[`${capitalAberta.nome}|${canteiro}`] ?? 0;
+        const proximo = nivel + 1;
+        const itens = (["madeira", "pedra", "ferro"] as const)
+          .map((material) => {
+            const preciso = CUSTOS[canteiro][material] * proximo;
+            const tem = estoque[material] ?? 0;
+            return { material, preciso, tem, falta: Math.max(0, preciso - tem) };
+          })
+          .filter((item) => item.preciso > 0);
+        return (
+          <div
+            role="dialog"
+            aria-label={`Canteiro: ${canteiro}`}
+            onClick={() => setCanteiro(null)}
+            style={{ position: "absolute", inset: 0, zIndex: 50, background: "rgba(0,0,0,0.7)", display: "grid", placeItems: "center", padding: 16 }}
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              style={{
+                width: "100%", maxWidth: 380, maxHeight: "100%", overflowY: "auto", boxSizing: "border-box",
+                background: "#2D1A0E", border: "2px solid #B08A47", borderRadius: 10, padding: 16,
+                color: "#F3DFB6", fontFamily: "Georgia, serif",
+              }}
+            >
+              <img src={imagemCanteiro} alt="Canteiro de obras" style={{ width: "100%", height: 170, objectFit: "contain" }} />
+              <h3 style={{ margin: "8px 0 2px" }}>{canteiro}</h3>
+              <p style={{ margin: "0 0 10px", fontSize: 13, color: "#D4AF6A" }}>
+                Nível {nivel} → nível {proximo}
+              </p>
+              {itens.map((item) => (
+                <div key={item.material} style={{ marginBottom: 10 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", textTransform: "capitalize" }}>
+                    <span>{item.material}</span>
+                    <span>{Math.min(item.tem, item.preciso)} / {item.preciso}</span>
+                  </div>
+                  <progress max={item.preciso} value={item.tem} style={{ width: "100%" }} />
+                  <div style={{ fontSize: 12, color: item.falta ? "#E8A08A" : "#A9D18E" }}>
+                    {item.falta ? `Faltam ${item.falta}` : "Completo"}
+                  </div>
+                </div>
+              ))}
+              <button
+                type="button"
+                onClick={() => setCanteiro(null)}
+                style={{ width: "100%", background: "#806039", color: "#FFF0CF", border: "1px solid #D6B36A", borderRadius: 6, padding: 10, cursor: "pointer" }}
+              >
+                Fechar
+              </button>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 };
