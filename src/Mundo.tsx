@@ -4,6 +4,10 @@ import imagemCapitalDucado from './assets/CapitalDucado.png';
 import imagemGrama from './assets/Grama.jpg';
 import imagemTerra from './assets/Terra.jpg';
 import imagemCanteiro from './assets/Canteiro.webp';
+import moedaCobre from './assets/MoedaCobre.png';
+import moedaPrata from './assets/MoedaPrata.png';
+import moedaOuro from './assets/MoedaOuro.png';
+import moedaDobrao from './assets/MoedaDobrao.png';
 import imagemPrefeitura from './assets/Prefeitura.webp';
 import imagemMercado from './assets/Mercado.webp';
 import imagemEstabulo from './assets/Estabulo.webp';
@@ -310,6 +314,33 @@ const CUSTOS: Partial<Record<string, Record<Material, number>>> = {
   "Guilda dos Ofícios": custo(300, 80, 200, 160, 80),
 };
 
+// Moedas, da maior para a menor. "vale" é em cobres (1 prata = 100 cobres, 1 ouro = 10 pratas, 1 dobrão = 100 ouros).
+const MOEDAS = [
+  { nome: "Dobrão de ouro", vale: 100000, imagem: moedaDobrao },
+  { nome: "Ouro", vale: 1000, imagem: moedaOuro },
+  { nome: "Prata", vale: 100, imagem: moedaPrata },
+  { nome: "Cobre", vale: 1, imagem: moedaCobre },
+];
+
+// Mostra um saldo em cobres já trocado pelas moedas maiores
+function Saldo({ cobres }: { cobres: number }) {
+  let resto = cobres;
+  return (
+    <span style={{ display: "inline-flex", gap: 8, alignItems: "center", verticalAlign: "middle" }}>
+      {MOEDAS.map((moeda) => {
+        const quantidade = Math.floor(resto / moeda.vale);
+        resto %= moeda.vale;
+        return (
+          <span key={moeda.nome} title={moeda.nome} style={{ display: "inline-flex", gap: 2, alignItems: "center" }}>
+            <img src={moeda.imagem} alt={moeda.nome} style={{ width: 20, height: 20 }} />
+            {quantidade}
+          </span>
+        );
+      })}
+    </span>
+  );
+}
+
 // Guarda o progresso no navegador
 function usarSalvo<V>(chave: string, inicial: V) {
   const [valor, setValor] = useState<V>(() => {
@@ -520,7 +551,7 @@ export const MundoReinos: React.FC<Props> = ({
           whiteSpace: "nowrap",
           }}
           >
-         529,25{atividade ? ` | ${atividade}` : ''}
+         {atividade ?? "Personagem livre"} <Saldo cobres={cobres} />
         </span>
         </header>
       {/* ÂNGULO E MAR */}
@@ -1368,7 +1399,7 @@ export const MundoReinos: React.FC<Props> = ({
               <img src={imagemCanteiro} alt="Canteiro de obras" style={{ width: "100%", height: 140, objectFit: "contain" }} />
               <h3 style={{ margin: "8px 0 2px" }}>{canteiro}</h3>
               <p style={{ margin: "0 0 10px", fontSize: 13, color: "#D4AF6A" }}>
-                Nível {nivel} → nível {nivel + 1} · Seus cobres: {cobres.toLocaleString("pt-BR")}
+                Nível {nivel} → nível {nivel + 1} · Seu saldo: <Saldo cobres={cobres} />
               </p>
               {!tabela && <p>Custo ainda não definido.</p>}
               {tabela && MATERIAIS.map((mat) => {
