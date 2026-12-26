@@ -307,14 +307,33 @@ function donoAstral(x: number, y: number): string {
   return dono;
 }
 
-// Os 5 estados de Anis: a capital no meio e quatro ao redor
-const ESTADOS_DE_ANIS = {
-  Anisto: "Capital de Anisto",
-  Lawrence: "Margrave Lawrence", // leste
-  Marvin: "Ducado Marvin", // norte
-  Valentino: "Margrave Valentino", // oeste
-  Corvinus: "Ducado de Corvinus", // sul
-};
+// Reinos divididos em 5 estados: a capital e quatro ao redor
+const REINOS_DIVIDIDOS = [
+  {
+    reino: "Anis",
+    capital: "Anisto",
+    estados: {
+      Anisto: "Capital Anisto",
+      Lawrence: "Margrave Lawrence", // leste
+      Marvin: "Ducado Marvin", // norte
+      Valentino: "Margrave Valentino", // oeste
+      Corvinus: "Ducado Corvinus", // sul
+    },
+    pontos: { leste: "Lawrence", norte: "Marvin", oeste: "Valentino", sul: "Corvinus" },
+  },
+  {
+    reino: "Lunaris",
+    capital: "Lunavel",
+    estados: {
+      Lunavel: "Capital Lunavel",
+      Kaldor: "Ducado Kaldor", // leste
+      Valnaheim: "Ducado Valnaheim", // norte
+      Skjoldheim: "Ducado Skjoldheim", // oeste
+      Skadi: "Margrave Skadi", // sul
+    },
+    pontos: { leste: "Kaldor", norte: "Valnaheim", oeste: "Skjoldheim", sul: "Skadi" },
+  },
+];
 
 // Monta os territórios e as divisas numa grade, calculada uma única vez
 function montarAstral() {
@@ -335,50 +354,51 @@ function montarAstral() {
       return dentro ? donoAstral(x, y) : "";
     })
   );
-  // Divide Anis: Anisto com o tamanho de um ducado (1/5 da área) e o resto pelos pontos cardeais
-  const celulas: [number, number][] = [];
-  grade.forEach((linha, j) =>
-    linha.forEach((dono, i) => {
-      const x = px(i);
-      const y = py(j);
-      // só conta o que está em terra
-      const emTerra = (x / SEGUNDO_CONTINENTE.rx) ** 2 + (y / SEGUNDO_CONTINENTE.ry) ** 2 < 1;
-      if (dono === "Anis" && emTerra) celulas.push([x, y]);
-    })
-  );
-  const meio = (eixo: 0 | 1) => celulas.reduce((t, c) => t + c[eixo], 0) / celulas.length;
-  const cx = meio(0);
-  const cy = meio(1);
-  // largura e altura médias do reino, para os quatro estados ficarem equilibrados
-  const espalho = (eixo: 0 | 1, c: number) => Math.sqrt(celulas.reduce((t, p) => t + (p[eixo] - c) ** 2, 0) / celulas.length);
-  const larg = espalho(0, cx);
-  const alt = espalho(1, cy);
-  const raio = Math.sqrt((celulas.length * PASSO * PASSO) / 5 / Math.PI);
+  const emTerra = (x: number, y: number) => (x / SEGUNDO_CONTINENTE.rx) ** 2 + (y / SEGUNDO_CONTINENTE.ry) ** 2 < 1;
   const somas: Record<string, [number, number, number]> = {};
-  grade.forEach((linha, j) =>
-    linha.forEach((dono, i) => {
-      if (dono !== "Anis") return;
-      const dx = px(i) - cx;
-      const dy = py(j) - cy;
-      const u = dx / larg;
-      const v = dy / alt;
-      // Anisto: menor que um quinto do reino e deslocada para o oeste
-      const OESTE = 34;
-      let estado = Math.abs(u) > Math.abs(v) ? (u > 0 ? "Lawrence" : "Valentino") : v > 0 ? "Corvinus" : "Marvin";
-      // Marvin avança sobre o nordeste, que era de Lawrence
-      if (v < 0 && u > 0 && u < -v * 1.7) estado = "Marvin";
-      // o que Anisto deixou para trás, a leste, é de Lawrence
-      if (Math.hypot(dx, dy) < raio && dx > -OESTE) estado = "Lawrence";
-      if (Math.hypot(dx + OESTE, dy) < raio * 0.72) estado = "Anisto";
-      linha[i] = `Anis/${estado}`;
-      if ((px(i) / SEGUNDO_CONTINENTE.rx) ** 2 + (py(j) / SEGUNDO_CONTINENTE.ry) ** 2 < 1) {
-        const s = (somas[estado] ??= [0, 0, 0]);
-        s[0] += px(i);
-        s[1] += py(j);
-        s[2] += 1;
-      }
-    })
-  );
+  for (const { reino, capital, pontos } of REINOS_DIVIDIDOS) {
+    const celulas: [number, number][] = [];
+    grade.forEach((linha, j) =>
+      linha.forEach((dono, i) => {
+        if (dono === reino && emTerra(px(i), py(j))) celulas.push([px(i), py(j)]);
+      })
+    );
+    const meio = (eixo: 0 | 1) => celulas.reduce((t, c) => t + c[eixo], 0) / celulas.length;
+    const cx = meio(0);
+    const cy = meio(1);
+    // largura e altura médias do reino, para os quatro estados ficarem equilibrados
+    const espalho = (eixo: 0 | 1, c: number) => Math.sqrt(celulas.reduce((t, p) => t + (p[eixo] - c) ** 2, 0) / celulas.length);
+    const larg = espalho(0, cx);
+    const alt = espalho(1, cy);
+    const raio = Math.sqrt((celulas.length * PASSO * PASSO) / 5 / Math.PI);
+    // centro da capital: Anisto vai para oeste; Lunavel vai em direção à costa
+    const distancia = Math.hypot(cx, cy);
+    const [capX, capY] = reino === "Anis" ? [cx - 34, cy] : [cx + (cx / distancia) * 42, cy + (cy / distancia) * 42];
+    grade.forEach((linha, j) =>
+      linha.forEach((dono, i) => {
+        if (dono !== reino) return;
+        const dx = px(i) - cx;
+        const dy = py(j) - cy;
+        const u = dx / larg;
+        const v = dy / alt;
+        let estado =
+          Math.abs(u) > Math.abs(v) ? (u > 0 ? pontos.leste : pontos.oeste) : v > 0 ? pontos.sul : pontos.norte;
+        if (reino === "Anis") {
+          // Marvin avança sobre o nordeste; o que Anisto deixou a leste é de Lawrence
+          if (v < 0 && u > 0 && u < -v * 1.7) estado = pontos.norte;
+          if (Math.hypot(dx, dy) < raio && dx > -34) estado = pontos.leste;
+        }
+        if (Math.hypot(px(i) - capX, py(j) - capY) < raio * 0.72) estado = capital;
+        linha[i] = `${reino}/${estado}`;
+        if (emTerra(px(i), py(j))) {
+          const s = (somas[estado] ??= [0, 0, 0]);
+          s[0] += px(i);
+          s[1] += py(j);
+          s[2] += 1;
+        }
+      })
+    );
+  }
   const areas: Record<string, string> = {};
   grade.forEach((linha, j) => {
     let inicio = 0;
@@ -425,17 +445,21 @@ function montarAstral() {
     x: SEGUNDO_CONTINENTE.x + r.label[0],
     y: SEGUNDO_CONTINENTE.y + r.label[1],
   }));
-  const estados = Object.entries(ESTADOS_DE_ANIS).map(([chave, nome]) => {
-    const [sx, sy, n] = somas[chave] ?? [cx, cy, 1];
-    const [dx, dy] = entortarDivisa([sx / n, sy / n]);
-    return {
-      chave,
-      nome,
-      d: areas[`Anis/${chave}`] ?? "",
-      x: SEGUNDO_CONTINENTE.x + dx,
-      y: SEGUNDO_CONTINENTE.y + dy,
-    };
-  });
+  const estados = REINOS_DIVIDIDOS.flatMap(({ reino, capital, estados }) =>
+    Object.entries(estados).map(([chave, nome]) => {
+      const [sx, sy, n] = somas[chave] ?? [0, 0, 1];
+      const [dx, dy] = entortarDivisa([sx / n, sy / n]);
+      return {
+        chave,
+        nome,
+        reino,
+        capital: chave === capital,
+        d: areas[`${reino}/${chave}`] ?? "",
+        x: SEGUNDO_CONTINENTE.x + dx,
+        y: SEGUNDO_CONTINENTE.y + dy,
+      };
+    })
+  );
   return { paises, divisas, estados };
 }
 
@@ -969,10 +993,10 @@ export const MundoReinos: React.FC<Props> = ({
                     <path
                       key={e.chave}
                       d={G(e.d)}
-                      fill={e.chave === "Anisto" ? "#D4AF6A" : "#F5E6BE"}
-                      fillOpacity={painelDucado?.nome === e.nome ? 0.45 : e.chave === "Anisto" ? 0.25 : 0}
+                      fill={e.capital ? "#D4AF6A" : "#F5E6BE"}
+                      fillOpacity={painelDucado?.nome === e.nome ? 0.45 : e.capital ? 0.25 : 0}
                       style={{ cursor: "pointer" }}
-                      onClick={() => selectDucado(e.nome, "Anis")}
+                      onClick={() => selectDucado(e.nome, e.reino)}
                     >
                       <title>{e.nome}</title>
                     </path>
@@ -983,7 +1007,7 @@ export const MundoReinos: React.FC<Props> = ({
                 {/* castelo da capital e nomes dos estados */}
                 {mostrarDucados && ASTRAL.estados.map((e) => (
                   <g key={`rotulo-${e.chave}`} transform={T(e.x, e.y)}>
-                    {e.chave === "Anisto" && (
+                    {e.capital && (
                       <image
                         href={imagemCapital}
                         x={-24}
@@ -991,11 +1015,11 @@ export const MundoReinos: React.FC<Props> = ({
                         width={48}
                         height={54}
                         style={{ cursor: "pointer" }}
-                        onClick={() => selectDucado(e.nome, "Anis")}
+                        onClick={() => selectDucado(e.nome, e.reino)}
                       />
                     )}
                     <text
-                      y={e.chave === "Anisto" ? 26 : 0}
+                      y={e.capital ? 26 : 0}
                       textAnchor="middle"
                       fontSize="15"
                       fontWeight="bold"
@@ -1006,12 +1030,12 @@ export const MundoReinos: React.FC<Props> = ({
                       paintOrder="stroke"
                       style={{ pointerEvents: "none" }}
                     >
-                      {e.chave === "Anisto" ? "Anisto" : e.nome}
+                      {e.capital ? e.chave : e.nome}
                     </text>
                   </g>
                 ))}
                 {/* de longe aparece o nome do reino; de perto, os dos estados */}
-                {ASTRAL.paises.filter((pais) => !(mostrarDucados && pais.nome === "Reino de Anis")).map((pais) => (
+                {ASTRAL.paises.filter((pais) => !(mostrarDucados && REINOS_DIVIDIDOS.some((r) => pais.nome === `Reino de ${r.reino}`))).map((pais) => (
                   <text
                     key={pais.nome}
                     transform={T(pais.x, pais.y)}
@@ -1360,11 +1384,13 @@ export const MundoReinos: React.FC<Props> = ({
           <div style={{ fontSize: 13 }}>
             {painelDucado
               ? painelDucado.nome.startsWith("Capital")
-                ? "Território da capital, separado dos ducados"
-                : painelDucado.nome.startsWith("Margrave")
-                ? "Grande Marquesado de Anis"
-                : painelDucado.regiao === "Anis"
-                ? "Território do Reino de Anis"
+                ? REINOS_DIVIDIDOS.some((r) => r.reino === painelDucado.regiao)
+                  ? `Reino de ${painelDucado.regiao}`
+                  : "Território da capital, separado dos ducados"
+                : REINOS_DIVIDIDOS.some((r) => r.reino === painelDucado.regiao)
+                ? painelDucado.nome.startsWith("Margrave")
+                  ? `Grande Marquesado de ${painelDucado.regiao}`
+                  : `Reino de ${painelDucado.regiao}`
                 : `Ducado de ${painelDucado.regiao}`
               : `Posição: ${painelRegiao?.posicao}. Clique em um ducado ou na capital.`}
           </div>
