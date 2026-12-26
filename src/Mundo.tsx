@@ -307,6 +307,15 @@ function donoAstral(x: number, y: number): string {
   return dono;
 }
 
+// Os 5 estados de Anis: a capital no meio e quatro ao redor
+const ESTADOS_DE_ANIS = {
+  Anisto: "Capital de Anisto",
+  Lawrence: "Grande Marquesado Lawrence", // leste
+  Marvin: "Ducado Marvin", // norte
+  Valentino: "Grande Marquesado Valentino", // oeste
+  Corvinus: "Ducado de Corvinus", // sul
+};
+
 // Monta os territórios e as divisas numa grade, calculada uma única vez
 function montarAstral() {
   const PASSO = 8;
@@ -324,6 +333,44 @@ function montarAstral() {
       const y = py(j);
       const dentro = (x / SEGUNDO_CONTINENTE.rx) ** 2 + (y / SEGUNDO_CONTINENTE.ry) ** 2 < 1.7;
       return dentro ? donoAstral(x, y) : "";
+    })
+  );
+  // Divide Anis: Anisto com o tamanho de um ducado (1/5 da área) e o resto pelos pontos cardeais
+  const celulas: [number, number][] = [];
+  grade.forEach((linha, j) =>
+    linha.forEach((dono, i) => {
+      const x = px(i);
+      const y = py(j);
+      // só conta o que está em terra
+      const emTerra = (x / SEGUNDO_CONTINENTE.rx) ** 2 + (y / SEGUNDO_CONTINENTE.ry) ** 2 < 1;
+      if (dono === "Anis" && emTerra) celulas.push([x, y]);
+    })
+  );
+  const meio = (eixo: 0 | 1) => celulas.reduce((t, c) => t + c[eixo], 0) / celulas.length;
+  const cx = meio(0);
+  const cy = meio(1);
+  // largura e altura médias do reino, para os quatro estados ficarem equilibrados
+  const espalho = (eixo: 0 | 1, c: number) => Math.sqrt(celulas.reduce((t, p) => t + (p[eixo] - c) ** 2, 0) / celulas.length);
+  const larg = espalho(0, cx);
+  const alt = espalho(1, cy);
+  const raio = Math.sqrt((celulas.length * PASSO * PASSO) / 5 / Math.PI);
+  const somas: Record<string, [number, number, number]> = {};
+  grade.forEach((linha, j) =>
+    linha.forEach((dono, i) => {
+      if (dono !== "Anis") return;
+      const dx = px(i) - cx;
+      const dy = py(j) - cy;
+      const u = dx / larg;
+      const v = dy / alt;
+      const estado =
+        Math.hypot(dx, dy) < raio ? "Anisto" : Math.abs(u) > Math.abs(v) ? (u > 0 ? "Lawrence" : "Valentino") : v > 0 ? "Corvinus" : "Marvin";
+      linha[i] = `Anis/${estado}`;
+      if ((px(i) / SEGUNDO_CONTINENTE.rx) ** 2 + (py(j) / SEGUNDO_CONTINENTE.ry) ** 2 < 1) {
+        const s = (somas[estado] ??= [0, 0, 0]);
+        s[0] += px(i);
+        s[1] += py(j);
+        s[2] += 1;
+      }
     })
   );
   const areas: Record<string, string> = {};
@@ -365,11 +412,25 @@ function montarAstral() {
   const paises = [...REINOS_DO_SEGUNDO, MALTORIO].map((r) => ({
     nome: r.titulo,
     cor: r.cor,
-    d: areas[r.nome] ?? "",
+    d: Object.entries(areas)
+      .filter(([dono]) => dono === r.nome || dono.startsWith(`${r.nome}/`))
+      .map(([, d]) => d)
+      .join(""),
     x: SEGUNDO_CONTINENTE.x + r.label[0],
     y: SEGUNDO_CONTINENTE.y + r.label[1],
   }));
-  return { paises, divisas };
+  const estados = Object.entries(ESTADOS_DE_ANIS).map(([chave, nome]) => {
+    const [sx, sy, n] = somas[chave] ?? [cx, cy, 1];
+    const [dx, dy] = entortarDivisa([sx / n, sy / n]);
+    return {
+      chave,
+      nome,
+      d: areas[`Anis/${chave}`] ?? "",
+      x: SEGUNDO_CONTINENTE.x + dx,
+      y: SEGUNDO_CONTINENTE.y + dy,
+    };
+  });
+  return { paises, divisas, estados };
 }
 
 const ASTRAL = montarAstral();
@@ -897,10 +958,54 @@ export const MundoReinos: React.FC<Props> = ({
                       <title>{pais.nome}</title>
                     </path>
                   ))}
+                  {/* estados de Anis: clicáveis */}
+                  {ASTRAL.estados.map((e) => (
+                    <path
+                      key={e.chave}
+                      d={G(e.d)}
+                      fill={e.chave === "Anisto" ? "#D4AF6A" : "#F5E6BE"}
+                      fillOpacity={painelDucado?.nome === e.nome ? 0.45 : e.chave === "Anisto" ? 0.25 : 0}
+                      style={{ cursor: "pointer" }}
+                      onClick={() => selectDucado(e.nome, "Anis")}
+                    >
+                      <title>{e.nome}</title>
+                    </path>
+                  ))}
                   <path d={G(ASTRAL.divisas)} fill="none" stroke="#F2DFB5" strokeWidth="1.4" strokeLinecap="round" />
                 </g>
                 <path d={G(OUTROS_CONTINENTES[0].d)} fill="none" stroke="#1E1B18" strokeWidth="2.2" />
-                {ASTRAL.paises.map((pais) => (
+                {/* castelo da capital e nomes dos estados */}
+                {mostrarDucados && ASTRAL.estados.map((e) => (
+                  <g key={`rotulo-${e.chave}`} transform={T(e.x, e.y)}>
+                    {e.chave === "Anisto" && (
+                      <image
+                        href={imagemCapital}
+                        x={-32}
+                        y={-56}
+                        width={64}
+                        height={72}
+                        style={{ cursor: "pointer" }}
+                        onClick={() => selectDucado(e.nome, "Anis")}
+                      />
+                    )}
+                    <text
+                      y={e.chave === "Anisto" ? 32 : 0}
+                      textAnchor="middle"
+                      fontSize="15"
+                      fontWeight="bold"
+                      fontFamily="Georgia, serif"
+                      fill="#FFF0CF"
+                      stroke="#29251F"
+                      strokeWidth="3"
+                      paintOrder="stroke"
+                      style={{ pointerEvents: "none" }}
+                    >
+                      {e.chave === "Anisto" ? "Anisto" : e.nome}
+                    </text>
+                  </g>
+                ))}
+                {/* de longe aparece o nome do reino; de perto, os dos estados */}
+                {ASTRAL.paises.filter((pais) => !(mostrarDucados && pais.nome === "Reino de Anis")).map((pais) => (
                   <text
                     key={pais.nome}
                     transform={T(pais.x, pais.y)}
@@ -1250,6 +1355,8 @@ export const MundoReinos: React.FC<Props> = ({
             {painelDucado
               ? painelDucado.nome.startsWith("Capital")
                 ? "Território da capital, separado dos ducados"
+                : painelDucado.regiao === "Anis"
+                ? "Território do Reino de Anis"
                 : `Ducado de ${painelDucado.regiao}`
               : `Posição: ${painelRegiao?.posicao}. Clique em um ducado ou na capital.`}
           </div>
