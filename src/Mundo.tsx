@@ -738,7 +738,13 @@ export const MundoReinos: React.FC<Props> = ({
   }
 
   return (
-    <div style={{ position: 'fixed', inset: 0, overflow: 'hidden', background: '#182738', color: '#E2D9CE' }}>
+    <div
+      // o tradutor do navegador troca os textos e impede que os números se atualizem
+      translate="no"
+      className="notranslate"
+      lang="pt-BR"
+      style={{ position: 'fixed', inset: 0, overflow: 'hidden', background: '#182738', color: '#E2D9CE' }}
+    >
             <header
            style={{
            position: "absolute",
