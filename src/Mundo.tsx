@@ -1,5 +1,6 @@
 import React, { useMemo, useRef, useState } from "react";
-import imagemCapital from './assets/Capital.png';
+import imagemCapital from './assets/CapitalReal.png';
+import imagemRubius from './assets/Rubius.png';
 import imagemCapitalDucado from './assets/CapitalDucado.png';
 import imagemGrama from './assets/Grama.jpg';
 import imagemTerra from './assets/Terra.jpg';
@@ -539,6 +540,23 @@ function Saldo({ cobres }: { cobres: number }) {
   );
 }
 
+// LOJA: valores provisórios, ajuste como quiser
+const PACOTES_DE_RUBIUS = [
+  { rubius: 50, preco: "R$ 4,90" },
+  { rubius: 120, preco: "R$ 9,90" },
+  { rubius: 300, preco: "R$ 19,90" },
+];
+// moedas compradas com rubius ("cobres" é o valor total)
+const PACOTES_DE_MOEDAS = [
+  { nome: "5 pratas", cobres: 500, rubius: 10 },
+  { nome: "2 ouros", cobres: 2000, rubius: 35 },
+  { nome: "10 ouros", cobres: 10000, rubius: 150 },
+];
+
+function Rubi({ tamanho = 18 }: { tamanho?: number }) {
+  return <img src={imagemRubius} alt="Rubius" style={{ height: tamanho, width: "auto", verticalAlign: "middle" }} />;
+}
+
 // Guarda o progresso no navegador
 function usarSalvo<V>(chave: string, inicial: V) {
   const [valor, setValor] = useState<V>(() => {
@@ -601,6 +619,9 @@ export const MundoReinos: React.FC<Props> = ({
   const [dentro, setDentro] = useState<string | null>(null);
   const noInventario = (mat: Material) =>
     Math.max(0, Math.floor(Number((estoque as Record<string, unknown> | undefined)?.[ITEM_DO_INVENTARIO[mat]] ?? 0)) || 0);
+  const [rubius, setRubius] = usarSalvo("reinos_rubius", 0);
+  const [lojaAberta, setLojaAberta] = useState(false);
+  const [avisoLoja, setAvisoLoja] = useState("");
   const [canteiro, setCanteiro] = useState<string | null>(null);
   const [capitalAberta, setCapitalAberta] = useState<{ nome: string; regiao: string } | null>(null);
   const [modo, setModo] = useState<"politico" | "recursos">("politico");
@@ -732,6 +753,7 @@ export const MundoReinos: React.FC<Props> = ({
            color: "#F3DFB6",
             }}
             >
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
            <span
             style={{
            fontFamily: "Georgia, serif",
@@ -742,6 +764,24 @@ export const MundoReinos: React.FC<Props> = ({
           >
           REINOS
           </span>
+          {/* Rubius: clicar abre a loja */}
+          <button
+            type="button"
+            title="Abrir a loja"
+            aria-label={`${rubius} Rubius. Abrir a loja`}
+            onClick={() => {
+              setAvisoLoja("");
+              setLojaAberta(true);
+            }}
+            style={{
+              display: "inline-flex", alignItems: "center", gap: 6, marginRight: 8, padding: "3px 10px",
+              background: "#2D1A0E", border: "1px solid #B08A47", borderRadius: 9999, color: "#F3DFB6",
+              fontFamily: "Georgia, serif", fontWeight: "bold", cursor: "pointer", pointerEvents: "auto",
+            }}
+          >
+            <Rubi tamanho={24} /> {rubius} <span style={{ color: "#D4AF6A" }}>+</span>
+          </button>
+          </div>
           <span
           style={{
           backgroundColor: "#2D1A0E",
@@ -1677,6 +1717,92 @@ export const MundoReinos: React.FC<Props> = ({
           </div>
         </section>
       )}
+      {/* LOJA */}
+      {lojaAberta && (
+        <div
+          role="dialog"
+          aria-label="Loja"
+          onClick={() => setLojaAberta(false)}
+          style={{ position: "absolute", inset: 0, zIndex: 60, background: "rgba(0,0,0,0.7)", display: "grid", placeItems: "center", padding: 16 }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: "100%", maxWidth: 420, maxHeight: "90vh", overflowY: "auto", boxSizing: "border-box",
+              background: "#2D1A0E", border: "2px solid #B08A47", borderRadius: 10, padding: 16,
+              color: "#F3DFB6", fontFamily: "Georgia, serif",
+            }}
+          >
+            <h2 style={{ margin: "0 0 6px" }}>Loja</h2>
+            <p style={{ margin: "0 0 10px" }}>
+              <Saldo cobres={cobres} /> <Rubi /> {rubius}
+            </p>
+            <p style={{ fontSize: 13, color: "#E8A08A" }}>Loja em teste: nenhuma cobrança é feita.</p>
+
+            <h3>Comprar Rubius</h3>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8 }}>
+              {PACOTES_DE_RUBIUS.map((pacote, i) => (
+                <button
+                  key={pacote.rubius}
+                  type="button"
+                  onClick={() => {
+                    setRubius((r) => r + pacote.rubius);
+                    setAvisoLoja(`Teste: ${pacote.rubius} Rubius adicionados.`);
+                  }}
+                  style={{
+                    display: "flex", flexDirection: "column", alignItems: "center", gap: 6, padding: "10px 4px",
+                    background: "linear-gradient(#3B1F55, #2D1A0E)", border: "2px solid #B08A47", borderRadius: 10,
+                    color: "#F3DFB6", fontFamily: "Georgia, serif", cursor: "pointer",
+                  }}
+                >
+                  <span style={{ height: 66, display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
+                    {Array.from({ length: i + 1 }, (_, n) => (
+                      <span key={n} style={{ marginLeft: n ? -10 : 0 }}>
+                        <Rubi tamanho={n === 1 ? 66 : 50} />
+                      </span>
+                    ))}
+                  </span>
+                  <strong>{pacote.rubius} Rubius</strong>
+                  <span style={{ background: "#806039", borderRadius: 6, padding: "4px 8px", fontSize: 13 }}>{pacote.preco}</span>
+                </button>
+              ))}
+            </div>
+
+            <h3>Comprar moedas com Rubius</h3>
+            {PACOTES_DE_MOEDAS.map((pacote) => (
+              <div key={pacote.nome} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+                <span>{pacote.nome} · <Rubi /> {pacote.rubius}</span>
+                <button
+                  type="button"
+                  disabled={rubius < pacote.rubius}
+                  onClick={() => {
+                    if (rubius < pacote.rubius) return;
+                    setRubius((r) => r - pacote.rubius);
+                    setCobres((c) => c + pacote.cobres);
+                    setAvisoLoja(`Você comprou ${pacote.nome}.`);
+                  }}
+                  style={{
+                    background: "#806039", color: "#FFF0CF", border: "1px solid #D6B36A", borderRadius: 6,
+                    padding: "8px 10px", cursor: "pointer", opacity: rubius < pacote.rubius ? 0.5 : 1,
+                  }}
+                >
+                  Trocar
+                </button>
+              </div>
+            ))}
+
+            <p aria-live="polite" style={{ color: "#A9D18E" }}>{avisoLoja}</p>
+            <button
+              type="button"
+              onClick={() => setLojaAberta(false)}
+              style={{ width: "100%", background: "#806039", color: "#FFF0CF", border: "1px solid #D6B36A", borderRadius: 6, padding: 10, cursor: "pointer" }}
+            >
+              Fechar
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Interior da construção: a interface de cada uma entra aqui */}
       {capitalAberta && dentro && (
         <div
