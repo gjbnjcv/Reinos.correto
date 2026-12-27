@@ -24,6 +24,7 @@ import imagemTaverna from './assets/Taverna.webp';
 import { PONTES, margens } from './Pontes';
 import { SEGUNDO_CONTINENTE, REINOS_DO_SEGUNDO, MALTORIO, PONTA_NORTE, AVANCOS, entortarDivisa } from './SegundoContinente';
 import { TERCEIRO_CONTINENTE } from './TerceiroContinente';
+import { useSaldo } from './saldo';
 
 export interface RegiaoInfo {
   id: string;
@@ -616,12 +617,11 @@ export const MundoReinos: React.FC<Props> = ({
   // nível de cada construção, por capital. Ex.: niveis["Capital de Koraxia|Mercado"]
   const [niveis, setNiveis] = usarSalvo<Record<string, number>>("reinos_niveis_v2", {});
   const [doado, setDoado] = usarSalvo<Record<string, number>>("reinos_doado_v2", {});
-  const [cobres, setCobres] = usarSalvo("reinos_cobres", 0);
+  const { cobres, rubius, erro: erroSaldo, cambiar, comprarTeste, pagarDoacao } = useSaldo();
 
   const [dentro, setDentro] = useState<string | null>(null);
   const noInventario = (mat: Material) =>
     Math.max(0, Math.floor(Number((estoque as Record<string, unknown> | undefined)?.[ITEM_DO_INVENTARIO[mat]] ?? 0)) || 0);
-  const [rubius, setRubius] = usarSalvo("reinos_rubius", 0);
   const [lojaAberta, setLojaAberta] = useState(false);
   const [avisoLoja, setAvisoLoja] = useState("");
   const [quantosDobroes, setQuantosDobroes] = useState(1);
@@ -809,6 +809,7 @@ export const MundoReinos: React.FC<Props> = ({
           }}
           >
          {atividade ?? "Personagem livre"} <Saldo cobres={cobres} />
+          {erroSaldo && <span role="alert" style={{ color: "#E8A08A", fontSize: 12 }}>{erroSaldo}</span>}
         </span>
         </header>
       {/* ÂNGULO E MAR */}
@@ -1746,13 +1747,13 @@ export const MundoReinos: React.FC<Props> = ({
 
             <h3>Comprar Rubius</h3>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 8 }}>
-              {PACOTES_DE_RUBIUS.map((pacote) => (
+              {PACOTES_DE_RUBIUS.map((pacote, indice) => (
                 <button
                   key={pacote.nome}
                   type="button"
-                  onClick={() => {
-                    setRubius((r) => r + pacote.rubius + pacote.bonus);
-                    setAvisoLoja(`Teste: ${pacote.rubius + pacote.bonus} Rubius adicionados.`);
+                  onClick={async () => {
+                    if (await comprarTeste(indice + 1)) setAvisoLoja(`Teste: ${pacote.rubius + pacote.bonus} Rubius adicionados.`);
+                    else setAvisoLoja("Não foi possível comprar.");
                   }}
                   style={{
                     display: "flex", flexDirection: "column", alignItems: "center", gap: 6, padding: "10px 6px",
@@ -1796,29 +1797,22 @@ export const MundoReinos: React.FC<Props> = ({
                 texto: `Trocar ${quantosDobroes * RUBIUS_POR_DOBRAO} Rubius por ${quantosDobroes} ${quantosDobroes === 1 ? "dobrão" : "dobrões"}`,
                 pode: rubius >= quantosDobroes * RUBIUS_POR_DOBRAO,
                 aviso: `Você recebeu ${quantosDobroes} ${quantosDobroes === 1 ? "dobrão" : "dobrões"}.`,
-                trocar: () => {
-                  setRubius((r) => r - quantosDobroes * RUBIUS_POR_DOBRAO);
-                  setCobres((c) => c + quantosDobroes * COBRES_POR_DOBRAO);
-                },
+                trocar: () => cambiar(quantosDobroes, false),
               },
               {
                 texto: `Trocar ${quantosDobroes} ${quantosDobroes === 1 ? "dobrão" : "dobrões"} por ${quantosDobroes * RUBIUS_POR_DOBRAO} Rubius`,
                 pode: cobres >= quantosDobroes * COBRES_POR_DOBRAO,
                 aviso: `Você recebeu ${quantosDobroes * RUBIUS_POR_DOBRAO} Rubius.`,
-                trocar: () => {
-                  setCobres((c) => c - quantosDobroes * COBRES_POR_DOBRAO);
-                  setRubius((r) => r + quantosDobroes * RUBIUS_POR_DOBRAO);
-                },
+                trocar: () => cambiar(quantosDobroes, true),
               },
             ].map((troca) => (
               <button
                 key={troca.texto}
                 type="button"
                 disabled={!troca.pode}
-                onClick={() => {
+                onClick={async () => {
                   if (!troca.pode) return;
-                  troca.trocar();
-                  setAvisoLoja(troca.aviso);
+                  setAvisoLoja((await troca.trocar()) ? troca.aviso : "Não foi possível trocar.");
                 }}
                 style={{
                   display: "block", width: "100%", marginBottom: 6, background: "#806039", color: "#FFF0CF",
@@ -1872,12 +1866,13 @@ export const MundoReinos: React.FC<Props> = ({
         const tabela = CUSTOS[canteiro];
         const entregue = (mat: Material) => doado[`${chave}|${mat}`] ?? 0;
 
-        function doar(mat: Material) {
+        async function doar(mat: Material) {
           if (!tabela || !onDoar || nivel >= 1) return;
           const qtd = Math.min(noInventario(mat), tabela[mat] - entregue(mat));
           if (qtd <= 0) return;
+          // só retira do inventário depois que o servidor confirmar o pagamento
+          if (!(await pagarDoacao(mat, qtd))) return;
           onDoar(ITEM_DO_INVENTARIO[mat], qtd);
-          setCobres((c) => c + qtd * PAGAMENTO[mat]);
           const completou = MATERIAIS.every((x) => entregue(x) + (x === mat ? qtd : 0) >= tabela[x]);
           setDoado((d) => {
             const novo = { ...d, [`${chave}|${mat}`]: entregue(mat) + qtd };
