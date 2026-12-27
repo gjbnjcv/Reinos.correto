@@ -1,6 +1,10 @@
 import React, { useMemo, useRef, useState } from "react";
 import imagemCapital from './assets/CapitalReal.png';
 import imagemRubius from './assets/Rubius.png';
+import imagemPunhado from './assets/Punhado.png';
+import imagemBolsa from './assets/Bolsa.png';
+import imagemBauPequeno from './assets/BauPequeno.png';
+import imagemBauSoberano from './assets/BauSoberano.png';
 import imagemCapitalDucado from './assets/CapitalDucado.png';
 import imagemGrama from './assets/Grama.jpg';
 import imagemTerra from './assets/Terra.jpg';
@@ -540,18 +544,16 @@ function Saldo({ cobres }: { cobres: number }) {
   );
 }
 
-// LOJA: valores provisórios, ajuste como quiser
+// LOJA
 const PACOTES_DE_RUBIUS = [
-  { rubius: 50, preco: "R$ 4,90" },
-  { rubius: 120, preco: "R$ 9,90" },
-  { rubius: 300, preco: "R$ 19,90" },
+  { nome: "Punhado de Rubius", rubius: 40, bonus: 0, preco: "R$ 11,90", imagem: imagemPunhado },
+  { nome: "Bolsa de Rubius", rubius: 120, bonus: 10, preco: "R$ 29,90", imagem: imagemBolsa },
+  { nome: "Baú Pequeno de Rubius", rubius: 300, bonus: 40, preco: "R$ 74,90", imagem: imagemBauPequeno },
+  { nome: "Baú do Soberano", rubius: 800, bonus: 140, preco: "R$ 199,90", imagem: imagemBauSoberano },
 ];
-// moedas compradas com rubius ("cobres" é o valor total)
-const PACOTES_DE_MOEDAS = [
-  { nome: "5 pratas", cobres: 500, rubius: 10 },
-  { nome: "2 ouros", cobres: 2000, rubius: 35 },
-  { nome: "10 ouros", cobres: 10000, rubius: 150 },
-];
+// Câmbio: 1 dobrão = 5 rubius
+const COBRES_POR_DOBRAO = 100000;
+const RUBIUS_POR_DOBRAO = 5;
 
 function Rubi({ tamanho = 18 }: { tamanho?: number }) {
   return <img src={imagemRubius} alt="Rubius" style={{ height: tamanho, width: "auto", verticalAlign: "middle" }} />;
@@ -1728,7 +1730,7 @@ export const MundoReinos: React.FC<Props> = ({
           <div
             onClick={(e) => e.stopPropagation()}
             style={{
-              width: "100%", maxWidth: 420, maxHeight: "90vh", overflowY: "auto", boxSizing: "border-box",
+              width: "100%", maxWidth: 520, maxHeight: "90vh", overflowY: "auto", boxSizing: "border-box",
               background: "#2D1A0E", border: "2px solid #B08A47", borderRadius: 10, padding: 16,
               color: "#F3DFB6", fontFamily: "Georgia, serif",
             }}
@@ -1740,55 +1742,67 @@ export const MundoReinos: React.FC<Props> = ({
             <p style={{ fontSize: 13, color: "#E8A08A" }}>Loja em teste: nenhuma cobrança é feita.</p>
 
             <h3>Comprar Rubius</h3>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8 }}>
-              {PACOTES_DE_RUBIUS.map((pacote, i) => (
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 8 }}>
+              {PACOTES_DE_RUBIUS.map((pacote) => (
                 <button
-                  key={pacote.rubius}
+                  key={pacote.nome}
                   type="button"
                   onClick={() => {
-                    setRubius((r) => r + pacote.rubius);
-                    setAvisoLoja(`Teste: ${pacote.rubius} Rubius adicionados.`);
+                    setRubius((r) => r + pacote.rubius + pacote.bonus);
+                    setAvisoLoja(`Teste: ${pacote.rubius + pacote.bonus} Rubius adicionados.`);
                   }}
                   style={{
-                    display: "flex", flexDirection: "column", alignItems: "center", gap: 6, padding: "10px 4px",
+                    display: "flex", flexDirection: "column", alignItems: "center", gap: 6, padding: "10px 6px",
                     background: "linear-gradient(#3B1F55, #2D1A0E)", border: "2px solid #B08A47", borderRadius: 10,
                     color: "#F3DFB6", fontFamily: "Georgia, serif", cursor: "pointer",
                   }}
                 >
-                  <span style={{ height: 66, display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
-                    {Array.from({ length: i + 1 }, (_, n) => (
-                      <span key={n} style={{ marginLeft: n ? -10 : 0 }}>
-                        <Rubi tamanho={n === 1 ? 66 : 50} />
-                      </span>
-                    ))}
-                  </span>
-                  <strong>{pacote.rubius} Rubius</strong>
-                  <span style={{ background: "#806039", borderRadius: 6, padding: "4px 8px", fontSize: 13 }}>{pacote.preco}</span>
+                  <img src={pacote.imagem} alt="" style={{ width: "100%", height: 110, objectFit: "contain" }} />
+                  <strong style={{ fontSize: 14 }}>{pacote.nome}</strong>
+                  <span><Rubi /> {pacote.rubius}{pacote.bonus > 0 && <span style={{ color: "#A9D18E" }}> +{pacote.bonus} bônus</span>}</span>
+                  <span style={{ marginTop: "auto", background: "#806039", borderRadius: 6, padding: "6px 10px" }}>{pacote.preco}</span>
                 </button>
               ))}
             </div>
 
-            <h3>Comprar moedas com Rubius</h3>
-            {PACOTES_DE_MOEDAS.map((pacote) => (
-              <div key={pacote.nome} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-                <span>{pacote.nome} · <Rubi /> {pacote.rubius}</span>
-                <button
-                  type="button"
-                  disabled={rubius < pacote.rubius}
-                  onClick={() => {
-                    if (rubius < pacote.rubius) return;
-                    setRubius((r) => r - pacote.rubius);
-                    setCobres((c) => c + pacote.cobres);
-                    setAvisoLoja(`Você comprou ${pacote.nome}.`);
-                  }}
-                  style={{
-                    background: "#806039", color: "#FFF0CF", border: "1px solid #D6B36A", borderRadius: 6,
-                    padding: "8px 10px", cursor: "pointer", opacity: rubius < pacote.rubius ? 0.5 : 1,
-                  }}
-                >
-                  Trocar
-                </button>
-              </div>
+            <h3>Câmbio real</h3>
+            <p style={{ margin: "0 0 8px" }}>
+              <img src={moedaDobrao} alt="Dobrão" style={{ width: 22, height: 22, verticalAlign: "middle" }} /> 1 dobrão = <Rubi /> {RUBIUS_POR_DOBRAO}
+            </p>
+            {[
+              {
+                texto: "Trocar 1 dobrão por 5 Rubius",
+                pode: cobres >= COBRES_POR_DOBRAO,
+                trocar: () => {
+                  setCobres((c) => c - COBRES_POR_DOBRAO);
+                  setRubius((r) => r + RUBIUS_POR_DOBRAO);
+                },
+              },
+              {
+                texto: "Trocar 5 Rubius por 1 dobrão",
+                pode: rubius >= RUBIUS_POR_DOBRAO,
+                trocar: () => {
+                  setRubius((r) => r - RUBIUS_POR_DOBRAO);
+                  setCobres((c) => c + COBRES_POR_DOBRAO);
+                },
+              },
+            ].map((troca) => (
+              <button
+                key={troca.texto}
+                type="button"
+                disabled={!troca.pode}
+                onClick={() => {
+                  if (!troca.pode) return;
+                  troca.trocar();
+                  setAvisoLoja("Troca feita.");
+                }}
+                style={{
+                  display: "block", width: "100%", marginBottom: 6, background: "#806039", color: "#FFF0CF",
+                  border: "1px solid #D6B36A", borderRadius: 6, padding: 10, cursor: "pointer", opacity: troca.pode ? 1 : 0.5,
+                }}
+              >
+                {troca.texto}
+              </button>
             ))}
 
             <p aria-live="polite" style={{ color: "#A9D18E" }}>{avisoLoja}</p>
