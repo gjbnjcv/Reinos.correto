@@ -624,6 +624,7 @@ export const MundoReinos: React.FC<Props> = ({
   const [rubius, setRubius] = usarSalvo("reinos_rubius", 0);
   const [lojaAberta, setLojaAberta] = useState(false);
   const [avisoLoja, setAvisoLoja] = useState("");
+  const [quantosDobroes, setQuantosDobroes] = useState(1);
   const [canteiro, setCanteiro] = useState<string | null>(null);
   const [capitalAberta, setCapitalAberta] = useState<{ nome: string; regiao: string } | null>(null);
   const [modo, setModo] = useState<"politico" | "recursos">("politico");
@@ -749,6 +750,8 @@ export const MundoReinos: React.FC<Props> = ({
            flexDirection: "row",
            alignItems: "center",
            justifyContent: "space-between",
+           flexWrap: "wrap",
+           rowGap: 6,
            backgroundColor: "rgba(75, 43, 21, 0.95)",
            borderBottom: "1px solid #8E6A3A",
            padding: "8px 16px",
@@ -792,7 +795,11 @@ export const MundoReinos: React.FC<Props> = ({
           padding: "2px 12px",
           fontSize: "12px",
           fontWeight: "bold",
-          whiteSpace: "nowrap",
+          maxWidth: "100%",
+          display: "flex",
+          flexWrap: "wrap",
+          alignItems: "center",
+          gap: 8,
           }}
           >
          {atividade ?? "Personagem livre"} <Saldo cobres={cobres} />
@@ -801,27 +808,11 @@ export const MundoReinos: React.FC<Props> = ({
       {/* ÂNGULO E MAR */}
       <div
         style={{
-          position: 'absolute', right: 12, top: 104, zIndex: 25, width: 160, padding: 10,
+          position: 'absolute', right: 12, top: 144, zIndex: 25, width: 160, padding: 10,
           background: 'rgba(59, 35, 19, 0.92)', border: '1px solid #D4AF6A', borderRadius: 8,
           color: '#F3DFB6', fontFamily: 'Georgia, serif', fontSize: 13,
         }}
       >
-        <div style={{ display: 'flex', gap: 4, marginBottom: 8 }}>
-          {([['politico', 'Político'], ['recursos', 'Recursos']] as const).map(([valor, nome]) => (
-            <button
-              key={valor}
-              type="button"
-              onClick={() => setModo(valor)}
-              style={{
-                flex: 1, padding: '6px 2px', borderRadius: 6, cursor: 'pointer', fontSize: 12,
-                border: '1px solid #D4AF6A', color: '#F3DFB6',
-                background: modo === valor ? '#873D2B' : '#3B2313',
-              }}
-            >
-              {nome}
-            </button>
-          ))}
-        </div>
         <div style={{ display: 'flex', gap: 4, marginBottom: 6 }}>
           {([['globo', 'Globo'], ['plano', 'Mapa reto']] as const).map(([valor, nome]) => (
             <button
@@ -866,7 +857,7 @@ export const MundoReinos: React.FC<Props> = ({
       </svg>
 
       {/* BOTÕES DE ZOOM */}
-      <div style={{ position: 'absolute', right: 12, top: 56, zIndex: 25, display: 'flex', gap: 6 }}>
+      <div style={{ position: 'absolute', right: 12, top: 96, zIndex: 25, display: 'flex', gap: 6 }}>
         <button type="button" style={{ background: '#3B2313', color: '#F3DFB6', border: '1px solid #D4AF6A', borderRadius: 6, minWidth: 40, height: 40, fontSize: 20, cursor: 'pointer' }} onClick={() => changeZoom(0.25)} aria-label="Aumentar zoom">＋</button>
         <button type="button" style={{ background: '#3B2313', color: '#F3DFB6', border: '1px solid #D4AF6A', borderRadius: 6, minWidth: 40, height: 40, fontSize: 20, cursor: 'pointer' }} onClick={() => changeZoom(-0.25)} aria-label="Diminuir zoom">－</button>
         <button
@@ -1579,17 +1570,23 @@ export const MundoReinos: React.FC<Props> = ({
           </button>
           <button
           type="button"
-          onClick={() => abrirAba("Recursos")}
+          aria-pressed={modo === "recursos"}
+          onClick={() => {
+            setAbaAtiva(null);
+            setModo((atual) => (atual === "politico" ? "recursos" : "politico"));
+          }}
           style={{
           display: "flex",
           flexDirection: "column",
           alignItems: "center",
           gap: "2px",
-          background: "none",
+          
           border: "none",
           color: "inherit",
           fontSize: "10px",
-     }}
+            borderRadius: 6,
+            backgroundColor: modo === "recursos" ? "#873D2B" : "transparent",
+          }}
     >
  <span style={{ fontSize: "18px" }}>🌾</span>
  <span>Recursos</span>
@@ -1769,21 +1766,42 @@ export const MundoReinos: React.FC<Props> = ({
             <p style={{ margin: "0 0 8px" }}>
               <img src={moedaDobrao} alt="Dobrão" style={{ width: 22, height: 22, verticalAlign: "middle" }} /> 1 dobrão = <Rubi /> {RUBIUS_POR_DOBRAO}
             </p>
+            <label style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+              Quantidade de dobrões
+              <input
+                type="number"
+                min={1}
+                step={1}
+                value={quantosDobroes}
+                onChange={(e) => setQuantosDobroes(Math.max(1, Math.floor(Number(e.target.value)) || 1))}
+                style={{ width: 80, padding: 6, borderRadius: 6, border: "1px solid #D6B36A", background: "#20140C", color: "#F3DFB6" }}
+              />
+            </label>
+            <div aria-live="polite" style={{ border: "1px dashed #B08A47", borderRadius: 8, padding: 10, marginBottom: 8, textAlign: "center" }}>
+              <Rubi /> {quantosDobroes * RUBIUS_POR_DOBRAO} →{" "}
+              <img src={moedaDobrao} alt="Dobrão" style={{ width: 22, height: 22, verticalAlign: "middle" }} />{" "}
+              <strong>{quantosDobroes} {quantosDobroes === 1 ? "dobrão" : "dobrões"}</strong>
+              <div style={{ fontSize: 12, color: "#D4AF6A" }}>
+                Com seus Rubius dá para receber até {Math.floor(rubius / RUBIUS_POR_DOBRAO)}
+              </div>
+            </div>
             {[
               {
-                texto: "Trocar 1 dobrão por 5 Rubius",
-                pode: cobres >= COBRES_POR_DOBRAO,
+                texto: `Trocar ${quantosDobroes * RUBIUS_POR_DOBRAO} Rubius por ${quantosDobroes} ${quantosDobroes === 1 ? "dobrão" : "dobrões"}`,
+                pode: rubius >= quantosDobroes * RUBIUS_POR_DOBRAO,
+                aviso: `Você recebeu ${quantosDobroes} ${quantosDobroes === 1 ? "dobrão" : "dobrões"}.`,
                 trocar: () => {
-                  setCobres((c) => c - COBRES_POR_DOBRAO);
-                  setRubius((r) => r + RUBIUS_POR_DOBRAO);
+                  setRubius((r) => r - quantosDobroes * RUBIUS_POR_DOBRAO);
+                  setCobres((c) => c + quantosDobroes * COBRES_POR_DOBRAO);
                 },
               },
               {
-                texto: "Trocar 5 Rubius por 1 dobrão",
-                pode: rubius >= RUBIUS_POR_DOBRAO,
+                texto: `Trocar ${quantosDobroes} ${quantosDobroes === 1 ? "dobrão" : "dobrões"} por ${quantosDobroes * RUBIUS_POR_DOBRAO} Rubius`,
+                pode: cobres >= quantosDobroes * COBRES_POR_DOBRAO,
+                aviso: `Você recebeu ${quantosDobroes * RUBIUS_POR_DOBRAO} Rubius.`,
                 trocar: () => {
-                  setRubius((r) => r - RUBIUS_POR_DOBRAO);
-                  setCobres((c) => c + COBRES_POR_DOBRAO);
+                  setCobres((c) => c - quantosDobroes * COBRES_POR_DOBRAO);
+                  setRubius((r) => r + quantosDobroes * RUBIUS_POR_DOBRAO);
                 },
               },
             ].map((troca) => (
@@ -1794,7 +1812,7 @@ export const MundoReinos: React.FC<Props> = ({
                 onClick={() => {
                   if (!troca.pode) return;
                   troca.trocar();
-                  setAvisoLoja("Troca feita.");
+                  setAvisoLoja(troca.aviso);
                 }}
                 style={{
                   display: "block", width: "100%", marginBottom: 6, background: "#806039", color: "#FFF0CF",
