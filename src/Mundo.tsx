@@ -292,6 +292,10 @@ const PONTES_DESENHADAS = PONTES.map((ponte) => {
   return { nome: ponte.nome, area: `M ${linha(a)} L ${linha([...b].reverse())} Z`, bordas: `M ${linha(a)} M ${linha(b)}` };
 });
 
+// Raio do litoral do Continente Astral em cada direção (1 = elipse perfeita), igual ao de costa()
+const litoralAstral = (a: number) =>
+  1 + 0.11 * Math.sin(3 * a + SEGUNDO_CONTINENTE.fase) + 0.07 * Math.sin(7 * a + 2 * SEGUNDO_CONTINENTE.fase) + 0.03 * Math.sin(17 * a);
+
 // Quem é o dono de um ponto do Continente Astral (coordenadas relativas ao centro)
 function donoAstral(x: number, y: number): string {
   const forca = (nome: string) => {
@@ -439,12 +443,18 @@ function montarAstral() {
   // Mesmo método de Mir: ducados de áreas parecidas em volta de uma capital redonda
   const divididos = REINOS_DIVIDIDOS.map(({ reino, capital, desvio, estados }) => {
     const terra: [number, number][] = [];
+    const celula = new Map<[number, number], [number, number]>(); // linha e coluna de cada ponto
     grade.forEach((linha, j) =>
       linha.forEach((dono, i) => {
         if (dono !== reino) return;
         const [x, y] = entortarDivisa([px(i), py(j)]);
-        if ((x / SEGUNDO_CONTINENTE.rx) ** 2 + (y / SEGUNDO_CONTINENTE.ry) ** 2 < 0.95)
-          terra.push([x + SEGUNDO_CONTINENTE.x, y + SEGUNDO_CONTINENTE.y]);
+        const ex = x / SEGUNDO_CONTINENTE.rx;
+        const ey = y / SEGUNDO_CONTINENTE.ry;
+        if (Math.hypot(ex, ey) < litoralAstral(Math.atan2(ey, ex)) - 0.02 && y + SEGUNDO_CONTINENTE.y > -500) {
+          const ponto: [number, number] = [x + SEGUNDO_CONTINENTE.x, y + SEGUNDO_CONTINENTE.y];
+          terra.push(ponto);
+          celula.set(ponto, [i, j]);
+        }
       })
     );
     const media = (pontos: [number, number][], eixo: 0 | 1) => pontos.reduce((t, p) => t + p[eixo], 0) / pontos.length;
@@ -491,6 +501,28 @@ function montarAstral() {
         }
       });
     }
+    // castelo ducal no miolo do território: longe das divisas e do litoral, perto do meio
+    const dono = (p: [number, number]) =>
+      ducados.reduce((m, d) => ((p[0] - d.sx) ** 2 + (p[1] - d.sy) ** 2 - d.peso < (p[0] - m.sx) ** 2 + (p[1] - m.sy) ** 2 - m.peso ? d : m), ducados[0]);
+    ducados.forEach((d) => {
+      const dentro = resto.filter((p) => dono(p) === d);
+      const chaves = new Set(dentro.map((p) => celula.get(p)!.join()));
+      const borda = dentro.filter((p) => {
+        const [i, j] = celula.get(p)!;
+        return [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]].some((v) => !chaves.has(v.join()));
+      });
+      let melhor = -Infinity;
+      const meio = { x: d.x, y: d.y };
+      dentro.forEach(([x, y]) => {
+        const folga = Math.min(...borda.map(([bx, by]) => Math.hypot(bx - x, by - y)));
+        const nota = folga - 0.35 * Math.hypot(x - meio.x, y - meio.y);
+        if (nota > melhor) {
+          melhor = nota;
+          d.x = x;
+          d.y = y;
+        }
+      });
+    });
     return { reino, capital: { nome: capital, ...centro, raio }, ducados };
   });
   return { paises, divisas, divididos };
@@ -501,10 +533,10 @@ function montarAstral() {
 const LADO_DA_SERRA = 1;
 const SERRA_ASTRAL: [number, number, number][] = Array.from({ length: 34 }, (_, i) => {
   const a = ((-68 + (136 * i) / 33) * Math.PI) / 180;
-  const raio = 0.85 + (i % 2 ? 0.035 : -0.035); // duas fileiras intercaladas
+  const raio = litoralAstral(a) - 0.14 + (i % 2 ? 0.03 : -0.03); // acompanha o litoral, sem entrar na água
   return [
     SEGUNDO_CONTINENTE.x + LADO_DA_SERRA * SEGUNDO_CONTINENTE.rx * raio * Math.cos(a),
-    SEGUNDO_CONTINENTE.y + SEGUNDO_CONTINENTE.ry * raio * Math.sin(a),
+    Math.max(-440, SEGUNDO_CONTINENTE.y + SEGUNDO_CONTINENTE.ry * raio * Math.sin(a)), // norte arredondado
     0.65 + 0.2 * (i % 3),
   ];
 });
@@ -516,7 +548,7 @@ const FLORESTAS_ASTRAL: [number, number][] = (() => {
   const escolhidas: [number, number][] = [];
   for (let i = 1; i <= 400 && escolhidas.length < 14; i++) {
     // espiral: cobre o continente por igual
-    const raio = 0.76 * Math.sqrt((i % 97) / 97);
+    const raio = 0.68 * Math.sqrt((i % 97) / 97);
     const a = i * 2.39996;
     const x = SEGUNDO_CONTINENTE.x + SEGUNDO_CONTINENTE.rx * raio * Math.cos(a);
     const y = SEGUNDO_CONTINENTE.y + SEGUNDO_CONTINENTE.ry * raio * Math.sin(a);
@@ -1152,10 +1184,10 @@ export const MundoReinos: React.FC<Props> = ({
                         {t.nome === "Capital Thoria" && (
                           <g>
                             <ellipse cx="4" cy="24" rx="46" ry="10" fill="#1d2415" opacity="0.45" />
-                            <path d="M-50 24 L-38 0 L-26 -22 L26 -22 L40 -4 L50 24 Q22 34 0 30 Q-26 34 -50 24 Z" fill="#8B8170" stroke="#2B2723" strokeWidth="1.5" />
-                            <path d="M6 -22 L26 -22 L40 -4 L50 24 Q30 30 14 30 L19 8 L8 -6 Z" fill="#5E5546" />
-                            <path d="M-32 2 L-24 16 M-14 -18 L-19 2 L-10 24 M2 -10 L-3 12 M27 0 L32 20" fill="none" stroke="#3E362B" strokeWidth="1" />
-                            <ellipse cx="0" cy="-22" rx="26" ry="6" fill="#6F8A45" stroke="#2B2723" strokeWidth="1" />
+                            <path d="M-46 22 L-34 2 L-24 -11 L24 -11 L36 4 L46 22 Q22 34 0 30 Q-26 34 -50 24 Z" fill="#8B8170" stroke="#2B2723" strokeWidth="1.5" />
+                            <path d="M6 -11 L24 -11 L36 4 L46 22 Q28 30 14 29 L18 12 L8 1 Z" fill="#5E5546" />
+                            <path d="M-30 4 L-24 16 M-14 -7 L-18 8 L-10 24 M2 -2 L-2 14 M26 6 L30 20" fill="none" stroke="#3E362B" strokeWidth="1" />
+                            <ellipse cx="0" cy="-11" rx="24" ry="6" fill="#6F8A45" stroke="#2B2723" strokeWidth="1" />
                           </g>
                         )}
                         {/* os margraviados ficam sem castelo */}
@@ -1163,7 +1195,7 @@ export const MundoReinos: React.FC<Props> = ({
                           <image
                             href={t.regional ? imagemCapital : imagemCapitalDucado}
                             x={t.regional ? -23 : -16}
-                            y={t.nome === "Capital Thoria" ? -70 : t.regional ? -38 : -26}
+                            y={t.nome === "Capital Thoria" ? -59 : t.regional ? -38 : -26}
                             width={t.regional ? 46 : 32}
                             height={t.regional ? 52 : 36}
                             style={{ cursor: "pointer" }}
