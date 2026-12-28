@@ -326,9 +326,9 @@ const REINOS_DIVIDIDOS = [
     desvio: "centro",
     estados: [
       { nome: "Ducado Saint-Var", angulo: 30 }, // leste
-      { nome: "Ducado de Valenciard", angulo: -70 }, // extremo norte
+      { nome: "Ducado de Valenciard", angulo: -70, parte: 1.4 }, // extremo norte
       { nome: "Ducado de Cendres", angulo: 90 }, // sul
-      { nome: "Ducado de Nordeaux", angulo: -10 }, // sudeste de Valenciard
+      { nome: "Ducado de Nordeaux", angulo: -10, parte: 0.65 }, // sudeste de Valenciard
       { nome: "Margrave Verenne", angulo: 180 }, // oeste
     ],
   },
@@ -440,18 +440,19 @@ function montarAstral() {
     const fora = Math.hypot(cx - SEGUNDO_CONTINENTE.x, cy - SEGUNDO_CONTINENTE.y) || 1;
     const centro = {
       x: desvio === "centro" ? cx : desvio === "oeste" ? cx - 24 : cx + ((cx - SEGUNDO_CONTINENTE.x) / fora) * 32,
-      y: desvio === "centro" || desvio === "oeste" ? cy : cy + ((cy - SEGUNDO_CONTINENTE.y) / fora) * 32,
+      y: desvio === "centro" ? cy + 45 : desvio === "oeste" ? cy : cy + ((cy - SEGUNDO_CONTINENTE.y) / fora) * 32,
     };
     const raio = Math.sqrt((terra.length * PASSO * PASSO) / (estados.length + 1) / Math.PI) * 0.7;
     const resto = terra.filter(([x, y]) => Math.hypot(x - centro.x, y - centro.y) > raio);
     const alcance = Math.sqrt((terra.length * PASSO * PASSO) / Math.PI) * 0.65;
-    const ducados = estados.map(({ nome, angulo }) => {
+    const ducados = estados.map(({ nome, angulo, parte = 1 }: { nome: string; angulo: number; parte?: number }) => {
       const sx = centro.x + Math.cos((angulo * Math.PI) / 180) * alcance;
       const sy = centro.y + Math.sin((angulo * Math.PI) / 180) * alcance;
-      return { nome, sx, sy, x: sx, y: sy, peso: 0 };
+      return { nome, parte, sx, sy, x: sx, y: sy, peso: 0 };
     });
     // ajusta os pesos até as quatro áreas ficarem parecidas
-    const alvo = resto.length / estados.length;
+    // "parte" deixa um ducado maior ou menor que os outros
+    const totalDePartes = ducados.reduce((t, d) => t + d.parte, 0);
     for (let volta = 0; volta < 260; volta++) {
       const somas = ducados.map(() => [0, 0, 0]);
       for (const [x, y] of resto) {
@@ -470,7 +471,7 @@ function montarAstral() {
       }
       ducados.forEach((d, i) => {
         const [tx, ty, n] = somas[i];
-        d.peso += (alvo - n) * (volta < 180 ? 6 : 2);
+        d.peso += ((resto.length * d.parte) / totalDePartes - n) * (volta < 180 ? 6 : 2);
         if (n) {
           d.x = tx / n;
           d.y = ty / n;
