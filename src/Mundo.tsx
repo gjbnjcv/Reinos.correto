@@ -827,6 +827,70 @@ export const MundoReinos: React.FC<Props> = ({
     onSelectRegiao?.(region);
   }
 
+  // VIAJANTE: onde o jogador está e para onde vai
+  const VELOCIDADE = 45; // unidades do mapa por segundo (provisório)
+  const [posicao, setPosicao] = usarSalvo("reinos_posicao", { ...CAPITAIS.maurisia, nome: "Capital de Maurísia" });
+  const [viagem, setViagem] = useState<null | {
+    de: { x: number; y: number };
+    para: { x: number; y: number; nome: string };
+    inicio: number;
+    duracao: number;
+    chegar?: () => void;
+  }>(null);
+  const [agora, setAgora] = useState(0);
+  const avanco = viagem ? Math.min(1, Math.max(0, (agora - viagem.inicio) / viagem.duracao)) : 0;
+  const boneco = viagem
+    ? { x: viagem.de.x + (viagem.para.x - viagem.de.x) * avanco, y: viagem.de.y + (viagem.para.y - viagem.de.y) * avanco }
+    : posicao;
+
+  React.useEffect(() => {
+    if (!viagem) return;
+    const relogio = window.setInterval(() => {
+      const hora = Date.now();
+      setAgora(hora);
+      if (hora - viagem.inicio >= viagem.duracao) {
+        window.clearInterval(relogio);
+        setPosicao(viagem.para);
+        setViagem(null);
+        viagem.chegar?.();
+      }
+    }, 100);
+    return () => window.clearInterval(relogio);
+  }, [viagem]);
+
+  function viajar(x: number, y: number, nome: string, chegar?: () => void) {
+    const distancia = Math.hypot(x - boneco.x, y - boneco.y);
+    if (distancia < 8) {
+      setViagem(null);
+      setPosicao({ x, y, nome });
+      chegar?.();
+      return;
+    }
+    const inicio = Date.now();
+    setAgora(inicio);
+    setViagem({ de: { x: boneco.x, y: boneco.y }, para: { x, y, nome }, inicio, duracao: Math.max(2, distancia / VELOCIDADE) * 1000, chegar });
+  }
+
+  function pararViagem() {
+    setPosicao({ x: boneco.x, y: boneco.y, nome: "na estrada" });
+    setViagem(null);
+  }
+
+  // coordenadas de cada capital e território, para o botão "Viajar para cá"
+  function localDe(nome: string): { x: number; y: number } | undefined {
+    for (const reg of REGIOES_REINOS) {
+      if (nome === `Capital de ${reg.nome}`) return CAPITAIS[reg.id];
+      const ducado = DUCADOS[reg.id].find((d) => d.nome === nome);
+      if (ducado) return ducado;
+    }
+    for (const reino of ASTRAL.divididos) {
+      if (reino.capital.nome === nome) return reino.capital;
+      const ducado = reino.ducados.find((d) => d.nome === nome);
+      if (ducado) return ducado;
+    }
+    return undefined;
+  }
+
   function selectDucado(nome: string, regiao: string) {
     setPainelRegiao(null);
     setPainelDucado({ nome, regiao });
@@ -1439,8 +1503,10 @@ export const MundoReinos: React.FC<Props> = ({
                   transform={T(x, y)}
                   style={{ cursor: "pointer" }}
                   onClick={() => {
-                    onColetar?.("Serraria");
-                    abrirAba("Recursos", true);
+                    viajar(x, y, "Floresta", () => {
+                      onColetar?.("Serraria");
+                      abrirAba("Recursos", true);
+                    });
                   }}
                 >
                   <title>Floresta: coletar madeira</title>
@@ -1465,8 +1531,10 @@ export const MundoReinos: React.FC<Props> = ({
                       transform={T(x, y)}
                       style={{ cursor: "pointer" }}
                       onClick={() => {
-                        onColetar?.(local);
-                        abrirAba("Recursos", true);
+                        viajar(x, y, local, () => {
+                          onColetar?.(local);
+                          abrirAba("Recursos", true);
+                        });
                       }}
                     >
                       <title>{ferro ? "Mina de ferro: coletar minério" : "Pedreira: coletar pedra"}</title>
@@ -1539,10 +1607,51 @@ export const MundoReinos: React.FC<Props> = ({
             <path d={G(CONTORNO_EXTERNO)} fill="none" stroke="#1E1B18" strokeWidth="2.2" strokeLinejoin="round" />
             </>
             )}
+              {/* rota e viajante */}
+              {viagem && (
+                <path
+                  d={G(
+                    "M " +
+                      Array.from({ length: 25 }, (_, i) => {
+                        const t = i / 24;
+                        return `${(boneco.x + (viagem.para.x - boneco.x) * t).toFixed(1)},${(boneco.y + (viagem.para.y - boneco.y) * t).toFixed(1)}`;
+                      }).join(" L ")
+                  )}
+                  fill="none" stroke="#FFF0CF" strokeWidth="2" strokeDasharray="6 5" style={{ pointerEvents: "none" }}
+                />
+              )}
+              <g transform={T(boneco.x, boneco.y)} style={{ pointerEvents: "none" }}>
+                <title>Você</title>
+                <ellipse cx="0" cy="2" rx="17" ry="6" fill="#000" opacity="0.4" />
+                <path d="M16 -40 L20 2" stroke="#6B4A2C" strokeWidth="3" strokeLinecap="round" />
+                <path d="M-6 -8 L-8 2 M6 -8 L8 2" stroke="#2B1B10" strokeWidth="5" strokeLinecap="round" />
+                <path d="M0 -38 C-12 -36 -15 -18 -17 -4 Q0 3 15 -4 C13 -18 11 -36 0 -38 Z" fill="#8E2432" stroke="#2B1B10" strokeWidth="2" />
+                <path d="M9 -24 L17 -20" stroke="#8E2432" strokeWidth="5" strokeLinecap="round" />
+                <circle cx="0" cy="-43" r="9" fill="#E3B48C" stroke="#2B1B10" strokeWidth="2" />
+                <path d="M-11 -44 Q-9 -58 2 -57 Q12 -55 11 -43 Q4 -50 -11 -44 Z" fill="#8E2432" stroke="#2B1B10" strokeWidth="2" />
+              </g>
             </g>
           </g>
         </svg>
       </div>
+
+      {/* Viagem em andamento */}
+      {viagem && (
+        <div
+          role="status"
+          style={{
+            position: "absolute", left: 100, top: 96, zIndex: 24, maxWidth: 220, background: "#2D1A0E",
+            border: "1px solid #B08A47", borderRadius: 8, padding: 10, color: "#F3DFB6", fontFamily: "Georgia, serif", fontSize: 13,
+          }}
+        >
+          Viajando para <strong>{viagem.para.nome}</strong> · {Math.ceil((viagem.duracao * (1 - avanco)) / 1000)} s
+          <progress max={1} value={avanco} style={{ width: "100%" }} />
+          <button type="button" onClick={pararViagem}
+            style={{ background: "#806039", color: "#FFF0CF", border: "1px solid #D6B36A", borderRadius: 6, padding: "4px 10px", cursor: "pointer" }}>
+            Parar
+          </button>
+        </div>
+      )}
 
       {/* Informações da região ou do ducado */}
       {(painelRegiao || painelDucado) && (
@@ -1598,6 +1707,18 @@ export const MundoReinos: React.FC<Props> = ({
               }}
             >
               ENTRAR
+            </button>
+          )}
+          {painelDucado && localDe(painelDucado.nome) && (
+            <button
+              type="button"
+              onClick={() => {
+                const destino = localDe(painelDucado.nome)!;
+                viajar(destino.x, destino.y, painelDucado.nome);
+              }}
+              style={{ display: "block", width: "100%", marginTop: 8, background: "#4F6B35", color: "#FFF0CF", border: "1px solid #D6B36A", borderRadius: 6, padding: "8px 10px", cursor: "pointer" }}
+            >
+              {!viagem && posicao.nome === painelDucado.nome ? "Você está aqui" : "Viajar para cá"}
             </button>
           )}
         </section>
