@@ -321,15 +321,28 @@ function donoAstral(x: number, y: number): string {
 // angulo: direção de cada um a partir da capital (0 = leste, 90 = sul)
 const REINOS_DIVIDIDOS = [
   {
+    reino: "Maltório",
+    capital: "Capital Thoria",
+    desvio: "centro",
+    // distancia: quanto o território fica afastado da capital
+    estados: [
+      { nome: "Margrave de Belmare", angulo: -90 }, // norte
+      { nome: "Margrave de Felseneck", angulo: 0, distancia: 0.55 }, // leste de Thoria
+      { nome: "Ducado de Kressen", angulo: 0, distancia: 1.5 }, // extremo leste
+      { nome: "Margrave de Radsteinn", angulo: 180, distancia: 0.55 }, // oeste de Thoria
+      { nome: "Ducado de Lerona", angulo: 180, distancia: 1.5 }, // extremo oeste
+    ],
+  },
+  {
     reino: "Alstramund",
     capital: "Capital Althorn",
     desvio: "centro",
     estados: [
-      { nome: "Ducado Saint-Var", angulo: 30 }, // leste
+      { nome: "Ducado Saint-Var", angulo: 30, parte: 0.8 }, // leste
       { nome: "Ducado de Valenciard", angulo: -70, parte: 1.4 }, // extremo norte
       { nome: "Ducado de Cendres", angulo: 90 }, // sul
-      { nome: "Ducado de Nordeaux", angulo: -10, parte: 0.65 }, // sudeste de Valenciard
-      { nome: "Margrave Verenne", angulo: 180 }, // oeste
+      { nome: "Ducado de Nordeaux", angulo: -10, parte: 0.85 }, // sudeste de Valenciard
+      { nome: "Margrave de Verenne", angulo: 180 }, // oeste
     ],
   },
   {
@@ -337,9 +350,9 @@ const REINOS_DIVIDIDOS = [
     capital: "Capital Anisto",
     desvio: "oeste",
     estados: [
-      { nome: "Margrave Lawrence", angulo: 15 },
+      { nome: "Margrave de Lawrence", angulo: 15 },
       { nome: "Ducado Marvin", angulo: -75 },
-      { nome: "Margrave Valentino", angulo: 180 },
+      { nome: "Margrave de Valentino", angulo: 180 },
       { nome: "Ducado Corvinus", angulo: 90 },
     ],
   },
@@ -351,7 +364,7 @@ const REINOS_DIVIDIDOS = [
       { nome: "Ducado Kaldor", angulo: 0 },
       { nome: "Ducado Valnaheim", angulo: -90 },
       { nome: "Ducado Skjoldheim", angulo: 180 },
-      { nome: "Margrave Skadi", angulo: 90 },
+      { nome: "Margrave de Skadi", angulo: 90 },
     ],
   },
 ];
@@ -440,14 +453,14 @@ function montarAstral() {
     const fora = Math.hypot(cx - SEGUNDO_CONTINENTE.x, cy - SEGUNDO_CONTINENTE.y) || 1;
     const centro = {
       x: desvio === "centro" ? cx : desvio === "oeste" ? cx - 24 : cx + ((cx - SEGUNDO_CONTINENTE.x) / fora) * 32,
-      y: desvio === "centro" ? cy + 45 : desvio === "oeste" ? cy : cy + ((cy - SEGUNDO_CONTINENTE.y) / fora) * 32,
+      y: desvio === "centro" ? cy + (reino === "Alstramund" ? 45 : 0) : desvio === "oeste" ? cy : cy + ((cy - SEGUNDO_CONTINENTE.y) / fora) * 32,
     };
     const raio = Math.sqrt((terra.length * PASSO * PASSO) / (estados.length + 1) / Math.PI) * 0.7;
     const resto = terra.filter(([x, y]) => Math.hypot(x - centro.x, y - centro.y) > raio);
     const alcance = Math.sqrt((terra.length * PASSO * PASSO) / Math.PI) * 0.65;
-    const ducados = estados.map(({ nome, angulo, parte = 1 }: { nome: string; angulo: number; parte?: number }) => {
-      const sx = centro.x + Math.cos((angulo * Math.PI) / 180) * alcance;
-      const sy = centro.y + Math.sin((angulo * Math.PI) / 180) * alcance;
+    const ducados = estados.map(({ nome, angulo, parte = 1, distancia = 1 }: { nome: string; angulo: number; parte?: number; distancia?: number }) => {
+      const sx = centro.x + Math.cos((angulo * Math.PI) / 180) * alcance * distancia;
+      const sy = centro.y + Math.sin((angulo * Math.PI) / 180) * alcance * distancia;
       return { nome, parte, sx, sy, x: sx, y: sy, peso: 0 };
     });
     // ajusta os pesos até as quatro áreas ficarem parecidas
@@ -484,6 +497,9 @@ function montarAstral() {
 }
 
 const ASTRAL = montarAstral();
+const MANCHAS_ASTRAL: [number, number][] = [
+  [1120, -300], [1330, -430], [1600, -330], [1820, -250], [1500, -60], [1720, 60], [1330, 130], [1110, 40], [1620, -130],
+];
 
 type Props = {
   estoque?: object; // inventário do jogador
@@ -1042,6 +1058,13 @@ export const MundoReinos: React.FC<Props> = ({
                       <title>{pais.nome}</title>
                     </path>
                   ))}
+                  {/* manchas de terra sobre a grama, como em Mir */}
+                  <mask id="terra-astral" maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="700">
+                    {MANCHAS_ASTRAL.map(([x, y]) => (
+                      <ellipse key={`${x}-${y}`} transform={T(x, y)} rx="70" ry="50" fill="url(#suave)" />
+                    ))}
+                  </mask>
+                  <rect width="1000" height="700" fill="url(#terra)" mask="url(#terra-astral)" opacity="0.85" style={{ pointerEvents: "none" }} />
                   {/* ducados de Anis e Lunaris */}
                   {mostrarDucados &&
                     ASTRAL.divididos.map(({ reino, capital, ducados }) => (
@@ -1088,12 +1111,22 @@ export const MundoReinos: React.FC<Props> = ({
                   ASTRAL.divididos.flatMap(({ reino, capital, ducados }) =>
                     [{ ...capital, regional: true }, ...ducados.map((d) => ({ ...d, regional: false }))].map((t) => (
                       <g key={t.nome} transform={T(t.x, t.y)}>
+                        {/* Thoria fica no alto de um rochedo */}
+                        {t.nome === "Capital Thoria" && (
+                          <g>
+                            <ellipse cx="4" cy="24" rx="46" ry="10" fill="#1d2415" opacity="0.45" />
+                            <path d="M-50 24 L-38 0 L-26 -22 L26 -22 L40 -4 L50 24 Q22 34 0 30 Q-26 34 -50 24 Z" fill="#8B8170" stroke="#2B2723" strokeWidth="1.5" />
+                            <path d="M6 -22 L26 -22 L40 -4 L50 24 Q30 30 14 30 L19 8 L8 -6 Z" fill="#5E5546" />
+                            <path d="M-32 2 L-24 16 M-14 -18 L-19 2 L-10 24 M2 -10 L-3 12 M27 0 L32 20" fill="none" stroke="#3E362B" strokeWidth="1" />
+                            <ellipse cx="0" cy="-22" rx="26" ry="6" fill="#6F8A45" stroke="#2B2723" strokeWidth="1" />
+                          </g>
+                        )}
                         {/* os margraviados ficam sem castelo */}
                         {!t.nome.startsWith("Margrave") && (
                           <image
                             href={t.regional ? imagemCapital : imagemCapitalDucado}
                             x={t.regional ? -23 : -16}
-                            y={t.regional ? -38 : -26}
+                            y={t.nome === "Capital Thoria" ? -70 : t.regional ? -38 : -26}
                             width={t.regional ? 46 : 32}
                             height={t.regional ? 52 : 36}
                             style={{ cursor: "pointer" }}
@@ -1101,7 +1134,7 @@ export const MundoReinos: React.FC<Props> = ({
                           />
                         )}
                         <text
-                          y={t.regional ? 26 : t.nome.startsWith("Margrave") ? 4 : 22}
+                          y={t.nome === "Capital Thoria" ? 42 : t.regional ? 26 : t.nome.startsWith("Margrave") ? 4 : 22}
                           textAnchor="middle"
                           fontSize="12"
                           fontWeight="bold"
