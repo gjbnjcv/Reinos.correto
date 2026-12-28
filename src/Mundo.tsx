@@ -496,7 +496,39 @@ function montarAstral() {
   return { paises, divisas, divididos };
 }
 
+// Cadeia de montanhas de norte a sul na lateral leste do Continente Astral
+// (para passar para o oeste, troque LADO_DA_SERRA para -1)
+const LADO_DA_SERRA = 1;
+const SERRA_ASTRAL: [number, number, number][] = Array.from({ length: 34 }, (_, i) => {
+  const a = ((-68 + (136 * i) / 33) * Math.PI) / 180;
+  const raio = 0.85 + (i % 2 ? 0.035 : -0.035); // duas fileiras intercaladas
+  return [
+    SEGUNDO_CONTINENTE.x + LADO_DA_SERRA * SEGUNDO_CONTINENTE.rx * raio * Math.cos(a),
+    SEGUNDO_CONTINENTE.y + SEGUNDO_CONTINENTE.ry * raio * Math.sin(a),
+    0.65 + 0.2 * (i % 3),
+  ];
+});
+
 const ASTRAL = montarAstral();
+// Florestas do Continente Astral: espalhadas longe dos castelos, da serra e umas das outras
+const FLORESTAS_ASTRAL: [number, number][] = (() => {
+  const castelos = ASTRAL.divididos.flatMap(({ capital, ducados }) => [capital, ...ducados]);
+  const escolhidas: [number, number][] = [];
+  for (let i = 1; i <= 400 && escolhidas.length < 14; i++) {
+    // espiral: cobre o continente por igual
+    const raio = 0.76 * Math.sqrt((i % 97) / 97);
+    const a = i * 2.39996;
+    const x = SEGUNDO_CONTINENTE.x + SEGUNDO_CONTINENTE.rx * raio * Math.cos(a);
+    const y = SEGUNDO_CONTINENTE.y + SEGUNDO_CONTINENTE.ry * raio * Math.sin(a);
+    if (
+      castelos.every((c) => Math.hypot(c.x - x, c.y - y) > 70) &&
+      SERRA_ASTRAL.every(([mx, my]) => Math.hypot(mx - x, my - y) > 60) &&
+      escolhidas.every(([fx, fy]) => Math.hypot(fx - x, fy - y) > 130)
+    )
+      escolhidas.push([x, y]);
+  }
+  return escolhidas;
+})();
 const MANCHAS_ASTRAL: [number, number][] = [
   [1120, -300], [1330, -430], [1600, -330], [1820, -250], [1500, -60], [1720, 60], [1330, 130], [1110, 40], [1620, -130],
 ];
@@ -1106,6 +1138,11 @@ export const MundoReinos: React.FC<Props> = ({
                   <path d={G(ASTRAL.divisas)} fill="none" stroke="#F2DFB5" strokeWidth="1.4" strokeLinecap="round" />
                 </g>
                 <path d={G(OUTROS_CONTINENTES[0].d)} fill="none" stroke="#1E1B18" strokeWidth="2.2" />
+                {SERRA_ASTRAL.filter(([x, y]) =>
+                  ASTRAL.divididos.every(({ capital, ducados }) => [capital, ...ducados].every((c) => Math.hypot(c.x - x, c.y - y) > 45))
+                ).map(([x, y, escala], i) => (
+                  <use key={`serra-astral-${i}`} href={`#monte${i % 3}`} transform={`${T(x, y)} scale(${escala})`} style={{ pointerEvents: "none" }} />
+                ))}
                 {/* castelos no centro de cada território, como em Mir */}
                 {mostrarDucados &&
                   ASTRAL.divididos.flatMap(({ reino, capital, ducados }) =>
@@ -1352,7 +1389,7 @@ export const MundoReinos: React.FC<Props> = ({
               {/* Mapa político: só as concentrações de árvores, sem coleta */}
               {modo === "politico" && (
                 <g style={{ pointerEvents: "none" }}>
-                  {FLORESTAS.map(([x, y]) => (
+                  {[...FLORESTAS, ...FLORESTAS_ASTRAL].map(([x, y]) => (
                     <g key={`mata-${x}-${y}`} transform={T(x, y)}>
                       {[[-12, -14], [2, -17], [15, -12], [-22, -5], [-7, -6], [8, -4], [23, -2], [-15, 5], [0, 4], [15, 8], [-6, 14], [7, 16]].map(([dx, dy]) => (
                         <use key={`${dx}-${dy}`} href={(dx + dy) % 3 === 0 ? "#pinheiro" : "#carvalho"} x={dx} y={dy} />
@@ -1364,7 +1401,7 @@ export const MundoReinos: React.FC<Props> = ({
 
               {modo === "recursos" && FLORESTAS.filter(([x, y]) =>
                 Object.values(CAPITAIS).every((c) => Math.hypot(c.x - x, c.y - y) > 60)
-              ).map(([x, y]) => (
+              ).concat(FLORESTAS_ASTRAL).map(([x, y]) => (
                 <g
                   key={`floresta-${x}-${y}`}
                   transform={T(x, y)}
