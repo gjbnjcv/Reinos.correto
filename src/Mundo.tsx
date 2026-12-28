@@ -321,6 +321,18 @@ function donoAstral(x: number, y: number): string {
 // angulo: direção de cada um a partir da capital (0 = leste, 90 = sul)
 const REINOS_DIVIDIDOS = [
   {
+    reino: "Alstramund",
+    capital: "Capital Althorn",
+    desvio: "centro",
+    estados: [
+      { nome: "Ducado Saint-Var", angulo: 30 }, // leste
+      { nome: "Ducado de Valenciard", angulo: -70 }, // extremo norte
+      { nome: "Ducado de Cendres", angulo: 90 }, // sul
+      { nome: "Ducado de Nordeaux", angulo: -10 }, // sudeste de Valenciard
+      { nome: "Margrave Verenne", angulo: 180 }, // oeste
+    ],
+  },
+  {
     reino: "Anis",
     capital: "Capital Anisto",
     desvio: "oeste",
@@ -343,6 +355,8 @@ const REINOS_DIVIDIDOS = [
     ],
   },
 ];
+
+const tituloDe = (nome: string) => REINOS_DO_SEGUNDO.find((r) => r.nome === nome)?.titulo ?? `Reino de ${nome}`;
 
 // Monta os territórios e as divisas numa grade, calculada uma única vez
 function montarAstral() {
@@ -425,10 +439,10 @@ function montarAstral() {
     const cy = media(terra, 1);
     const fora = Math.hypot(cx - SEGUNDO_CONTINENTE.x, cy - SEGUNDO_CONTINENTE.y) || 1;
     const centro = {
-      x: desvio === "oeste" ? cx - 24 : cx + ((cx - SEGUNDO_CONTINENTE.x) / fora) * 32,
-      y: desvio === "oeste" ? cy : cy + ((cy - SEGUNDO_CONTINENTE.y) / fora) * 32,
+      x: desvio === "centro" ? cx : desvio === "oeste" ? cx - 24 : cx + ((cx - SEGUNDO_CONTINENTE.x) / fora) * 32,
+      y: desvio === "centro" || desvio === "oeste" ? cy : cy + ((cy - SEGUNDO_CONTINENTE.y) / fora) * 32,
     };
-    const raio = Math.sqrt((terra.length * PASSO * PASSO) / 5 / Math.PI) * 0.7;
+    const raio = Math.sqrt((terra.length * PASSO * PASSO) / (estados.length + 1) / Math.PI) * 0.7;
     const resto = terra.filter(([x, y]) => Math.hypot(x - centro.x, y - centro.y) > raio);
     const alcance = Math.sqrt((terra.length * PASSO * PASSO) / Math.PI) * 0.65;
     const ducados = estados.map(({ nome, angulo }) => {
@@ -437,7 +451,7 @@ function montarAstral() {
       return { nome, sx, sy, x: sx, y: sy, peso: 0 };
     });
     // ajusta os pesos até as quatro áreas ficarem parecidas
-    const alvo = resto.length / 4;
+    const alvo = resto.length / estados.length;
     for (let volta = 0; volta < 260; volta++) {
       const somas = ducados.map(() => [0, 0, 0]);
       for (const [x, y] of resto) {
@@ -1032,7 +1046,7 @@ export const MundoReinos: React.FC<Props> = ({
                     ASTRAL.divididos.map(({ reino, capital, ducados }) => (
                       <g key={reino}>
                         <clipPath id={`reino-${reino}`}>
-                          <path d={G(ASTRAL.paises.find((p) => p.nome === `Reino de ${reino}`)!.d)} />
+                          <path d={G(ASTRAL.paises.find((p) => p.nome === tituloDe(reino))!.d)} />
                         </clipPath>
                         <mask id={`fora-${reino}`} maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="700">
                           <rect width="1000" height="700" fill="white" />
@@ -1103,7 +1117,7 @@ export const MundoReinos: React.FC<Props> = ({
                     ))
                   )}
                 {/* de longe aparece o nome do reino; de perto, os dos estados */}
-                {ASTRAL.paises.filter((pais) => !(mostrarDucados && REINOS_DIVIDIDOS.some((r) => pais.nome === `Reino de ${r.reino}`))).map((pais) => (
+                {ASTRAL.paises.filter((pais) => !(mostrarDucados && REINOS_DIVIDIDOS.some((r) => pais.nome === tituloDe(r.reino)))).map((pais) => (
                   <text
                     key={pais.nome}
                     transform={T(pais.x, pais.y)}
@@ -1453,12 +1467,12 @@ export const MundoReinos: React.FC<Props> = ({
             {painelDucado
               ? painelDucado.nome.startsWith("Capital")
                 ? REINOS_DIVIDIDOS.some((r) => r.reino === painelDucado.regiao)
-                  ? `Reino de ${painelDucado.regiao}`
+                  ? tituloDe(painelDucado.regiao)
                   : "Território da capital, separado dos ducados"
                 : REINOS_DIVIDIDOS.some((r) => r.reino === painelDucado.regiao)
                 ? painelDucado.nome.startsWith("Margrave")
                   ? `Grande Marquesado de ${painelDucado.regiao}`
-                  : `Reino de ${painelDucado.regiao}`
+                  : tituloDe(painelDucado.regiao)
                 : `Ducado de ${painelDucado.regiao}`
               : `Posição: ${painelRegiao?.posicao}. Clique em um ducado ou na capital.`}
           </div>
