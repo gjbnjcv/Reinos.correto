@@ -188,9 +188,9 @@ function App() {
   // dados de cada coleta (por turno)
   const fotoDoRecurso = (nome: string) => (Imagens as unknown as Record<string, string | undefined>)[nome];
   const COLETAS: Record<string, DadosDaColeta> = {
-    Serraria: { titulo: '🪓 Serraria', foto: imagemSerraria, recurso: 'Madeira', icone: '🪵', imagemRecurso: fotoDoRecurso('tronco'), quantidade: 1, xp: 1.5, minutos: 25, fadiga: 30, ferramenta: 'Machado' },
-    Pedreira: { titulo: '⛏️ Pedreira', foto: imagemPedreira, recurso: 'Pedra', icone: '🪨', imagemRecurso: fotoDoRecurso('Pedra'), quantidade: 1, xp: 1.75, minutos: 35, fadiga: 45, ferramenta: 'Picareta' },
-    'Minas de ferro': { titulo: '⛏️ Minas de ferro', foto: imagemMinasdeFerro, recurso: 'Minério de ferro', icone: '⚙️', imagemRecurso: fotoDoRecurso('MinerioDeFerro'), quantidade: 1, xp: 1.25, minutos: 40, fadiga: 30, ferramenta: 'Picareta' },
+    Serraria: { titulo: '🪓 Serraria', foto: imagemSerraria, recurso: 'Madeira', icone: '🪵', imagemRecurso: fotoDoRecurso('tronco'), quantidade: Serraria.MADEIRA_POR_TURNO, xp: Serraria.XP_POR_TURNO, minutos: Serraria.TEMPO_COLETA, fadiga: Serraria.FADIGA_COLETA, ferramenta: 'Machado' },
+    Pedreira: { titulo: '⛏️ Pedreira', foto: imagemPedreira, recurso: 'Pedra', icone: '🪨', imagemRecurso: fotoDoRecurso('Pedra'), quantidade: Pedreira.PEDRA_POR_TURNO, xp: Pedreira.XP_POR_TURNO, minutos: Pedreira.TEMPO_COLETA, fadiga: Pedreira.FADIGA_COLETA, ferramenta: 'Picareta' },
+    'Minas de ferro': { titulo: '⛏️ Minas de ferro', foto: imagemMinasdeFerro, recurso: 'Minério de ferro', icone: '⚙️', imagemRecurso: fotoDoRecurso('MinerioDeFerro'), quantidade: Minas.FERRO_POR_TURNO, xp: Minas.XP_POR_TURNO, minutos: Minas.TEMPO_COLETA, fadiga: Minas.FADIGA_COLETA, ferramenta: 'Picareta' },
   };
 
   // faz os turnos em sequência: cada um começa quando o anterior termina
