@@ -20,7 +20,6 @@ const botao: React.CSSProperties = { background: "#806039", color: "#FFF0CF", bo
 const numero = (n: number) => n.toLocaleString("pt-BR");
 
 export default function ColetaTela({ dados, fadigaAtual, ocupado, tempoRestante, mensagem, iniciar, sair }: Props) {
-  const [abrirTurnos, setAbrirTurnos] = useState(false);
   const [escolha, setEscolha] = useState(1);
   // turnos possíveis sem a fadiga chegar a 0
   const maximo = Math.max(0, Math.floor((fadigaAtual - 1) / dados.fadiga));
@@ -37,22 +36,28 @@ export default function ColetaTela({ dados, fadigaAtual, ocupado, tempoRestante,
         <img src={dados.foto} alt={dados.titulo} style={{ display: "block", width: "100%", height: 240, objectFit: "cover", borderRadius: 12 }} />
 
         <div style={bloco}>
-          <button type="button" style={{ ...botao, width: "100%" }} onClick={() => setAbrirTurnos(!abrirTurnos)}>
-            Turno: {turnos} (máximo {maximo})
-          </button>
-          {abrirTurnos && (
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 10 }}>
-              {Array.from({ length: maximo }, (_, i) => i + 1).map((t) => (
-                <button key={t} type="button" style={{ ...botao, opacity: t === turnos ? 1 : 0.5 }} onClick={() => setEscolha(t)}>{t}</button>
-              ))}
-              {maximo === 0 && <span>Fadiga insuficiente.</span>}
-            </div>
-          )}
-          <p style={{ marginBottom: 0 }}>
-            {turnos > 0 ? `Total de ${turnos} turno(s)` : "Por turno"}: <strong>{numero(dados.quantidade * n)} {dados.recurso.toLowerCase()}</strong>,{" "}
-            {numero(dados.xp * n)} XP, {dados.fadiga * n} de fadiga, {dados.minutos * n} min.
-            <br />Fadiga: {fadigaAtual} → {fadigaAtual - dados.fadiga * turnos}
-          </p>
+          <strong>Turnos (máximo {maximo})</strong>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 8 }}>
+            {Array.from({ length: maximo }, (_, i) => i + 1).map((t) => (
+              <button key={t} type="button" aria-pressed={t === turnos} style={{ ...botao, flex: 1, opacity: t === turnos ? 1 : 0.5 }} onClick={() => setEscolha(t)}>{t}</button>
+            ))}
+            {maximo === 0 && <span>Fadiga insuficiente.</span>}
+          </div>
+          <p style={{ marginBottom: 6 }}>{turnos > 0 ? `Prévia de ${turnos} turno(s)` : "Valores por turno"}</p>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, textAlign: "center" }}>
+            {[
+              [dados.recurso, numero(dados.quantidade * n)],
+              ["XP", numero(dados.xp * n)],
+              ["Fadiga", `-${dados.fadiga * n}`],
+              ["Tempo", `${dados.minutos * n} min`],
+            ].map(([rotulo, valor]) => (
+              <div key={rotulo} style={{ border: "1px solid #665333", borderRadius: 8, padding: 8 }}>
+                <small>{rotulo}</small>
+                <div style={{ fontSize: 22, fontWeight: 700 }}>{valor}</div>
+              </div>
+            ))}
+          </div>
+          <p style={{ marginBottom: 0 }}>Sua fadiga: {fadigaAtual} → {fadigaAtual - dados.fadiga * turnos}</p>
         </div>
 
         <button type="button" disabled={ocupado || turnos === 0} onClick={() => iniciar(turnos)}
@@ -65,7 +70,7 @@ export default function ColetaTela({ dados, fadigaAtual, ocupado, tempoRestante,
           {dados.imagemRecurso
             ? <img src={dados.imagemRecurso} alt={dados.recurso} style={{ width: 64, height: 64, objectFit: "contain" }} />
             : <span style={{ fontSize: 44 }}>{dados.icone}</span>}
-          <span><strong>{dados.recurso}</strong><br />{dados.quantidade} por turno · {numero(dados.xp)} XP · {dados.fadiga} de fadiga</span>
+          <span><strong>{dados.recurso}</strong><br />{numero(dados.quantidade * n)} no total · {dados.quantidade} por turno</span>
         </div>
         <div style={bloco}>
           <strong>Maestria</strong>

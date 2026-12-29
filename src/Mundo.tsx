@@ -1580,7 +1580,6 @@ export const MundoReinos: React.FC<Props> = ({
           viajar={viajar}
           coletar={() => {
             onColetar?.(areaDeColeta.coleta);
-            abrirAba("Recursos", true);
           }}
           fechar={() => setAreaDeColeta(null)}
         />
