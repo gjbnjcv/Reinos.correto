@@ -25,6 +25,7 @@ import { PONTES, margens } from './Pontes';
 import { SEGUNDO_CONTINENTE, REINOS_DO_SEGUNDO, MALTORIO, PONTA_NORTE, AVANCOS, entortarDivisa } from './SegundoContinente';
 import { TERCEIRO_CONTINENTE } from './TerceiroContinente';
 import { useSaldo } from './saldo';
+import { useViagem, mesmoLugar, OpcoesDeViagem, PainelDeColeta, CalculadoraDeDistancia, type Lugar } from './sistemas/viagem';
 
 export interface RegiaoInfo {
   id: string;
@@ -721,6 +722,10 @@ export const MundoReinos: React.FC<Props> = ({
   const [avisoLoja, setAvisoLoja] = useState("");
   const [quantosDobroes, setQuantosDobroes] = useState(1);
   const [canteiro, setCanteiro] = useState<string | null>(null);
+  const { local, viajar } = useViagem(LUGARES, "Capital Thoria");
+  const [areaDeColeta, setAreaDeColeta] = useState<(Lugar & { coleta: string }) | null>(null);
+  const destino = painelDucado ? LUGARES.find((l) => l.nome === painelDucado.nome) : undefined;
+  const estaNoDestino = !!destino && mesmoLugar(local, destino);
   const [capitalAberta, setCapitalAberta] = useState<{ nome: string; regiao: string } | null>(null);
   const [modo, setModo] = useState<"politico" | "recursos">("politico");
   const [formato, setFormato] = useState<"globo" | "plano">("globo");
@@ -814,6 +819,7 @@ export const MundoReinos: React.FC<Props> = ({
   }
 
   function abrirAba(nome: string, manterAberta = false) {
+    setAreaDeColeta(null);
     aoAbrirPainel?.();
     setPainelRegiao(null);
     setPainelDucado(null);
@@ -821,6 +827,7 @@ export const MundoReinos: React.FC<Props> = ({
   }
 
   function selectRegion(region: RegiaoInfo) {
+    setAreaDeColeta(null);
     setPainelDucado(null);
     setPainelRegiao(region);
     setRegiaoAberta(region.id);
@@ -828,6 +835,7 @@ export const MundoReinos: React.FC<Props> = ({
   }
 
   function selectDucado(nome: string, regiao: string) {
+    setAreaDeColeta(null);
     setPainelRegiao(null);
     setPainelDucado({ nome, regiao });
   }
@@ -1439,8 +1447,9 @@ export const MundoReinos: React.FC<Props> = ({
                   transform={T(x, y)}
                   style={{ cursor: "pointer" }}
                   onClick={() => {
-                    onColetar?.("Serraria");
-                    abrirAba("Recursos", true);
+                    setPainelRegiao(null);
+                    setPainelDucado(null);
+                    setAreaDeColeta({ nome: "Floresta", x, y, coleta: "Serraria" });
                   }}
                 >
                   <title>Floresta: coletar madeira</title>
@@ -1465,8 +1474,9 @@ export const MundoReinos: React.FC<Props> = ({
                       transform={T(x, y)}
                       style={{ cursor: "pointer" }}
                       onClick={() => {
-                        onColetar?.(local);
-                        abrirAba("Recursos", true);
+                        setPainelRegiao(null);
+                        setPainelDucado(null);
+                        setAreaDeColeta({ nome: local, x, y, coleta: local });
                       }}
                     >
                       <title>{ferro ? "Mina de ferro: coletar minério" : "Pedreira: coletar pedra"}</title>
@@ -1544,7 +1554,19 @@ export const MundoReinos: React.FC<Props> = ({
         </svg>
       </div>
 
-      <CalculadoraDeDistancia />
+      <CalculadoraDeDistancia lugares={LUGARES} atual={local} />
+      {areaDeColeta && (
+        <PainelDeColeta
+          atual={local}
+          area={areaDeColeta}
+          viajar={viajar}
+          coletar={() => {
+            onColetar?.(areaDeColeta.coleta);
+            abrirAba("Recursos", true);
+          }}
+          fechar={() => setAreaDeColeta(null)}
+        />
+      )}
 
       {/* Informações da região ou do ducado */}
       {(painelRegiao || painelDucado) && (
@@ -1581,10 +1603,12 @@ export const MundoReinos: React.FC<Props> = ({
                 : `Ducado de ${painelDucado.regiao}`
               : `Posição: ${painelRegiao?.posicao}. Clique em um ducado ou na capital.`}
           </div>
-          {/* BOTÃO ENTRAR NA CAPITAL */}
+          {destino && <OpcoesDeViagem atual={local} destino={destino} viajar={viajar} />}
+          {/* BOTÃO ENTRAR NA CAPITAL: só quando o boneco está lá */}
           {painelDucado && (
             <button
               type="button"
+              disabled={!estaNoDestino}
               onClick={() => {
                 setAbaAtiva(null);
                 setCapitalAberta({
@@ -1596,10 +1620,10 @@ export const MundoReinos: React.FC<Props> = ({
               }}
               style={{
                 marginTop: 10, background: "#806039", color: "#FFF0CF", border: "1px solid #D6B36A",
-                borderRadius: 6, padding: "8px 22px", fontFamily: "Georgia, serif", letterSpacing: 2, cursor: "pointer",
+                borderRadius: 6, padding: "8px 22px", fontFamily: "Georgia, serif", letterSpacing: 2, cursor: estaNoDestino ? "pointer" : "not-allowed", opacity: estaNoDestino ? 1 : 0.5,
               }}
             >
-              ENTRAR
+              {estaNoDestino ? "ENTRAR" : "🔒 ENTRAR"}
             </button>
           )}
         </section>
@@ -2057,52 +2081,11 @@ export const MundoReinos: React.FC<Props> = ({
   );
 };
 
-// Escala do mundo: 1 unidade do mapa = 1 km
-const KM_POR_UNIDADE = 1;
-// velocidade em km por hora (linha reta, sem contar terreno)
-const VIAGENS = [["A pé", 10], ["Carroça", 7.5], ["Cavalo", 30]] as const;
-const HORAS_DE_VIAGEM_POR_DIA = 8; // o resto do dia é descanso
-
-// ex.: 2.5 horas vira "2h30"
-const formatarHoras = (horas: number) => {
-  const minutos = Math.round(horas * 60);
-  return `${Math.floor(minutos / 60)}h${String(minutos % 60).padStart(2, "0")}`;
-};
-
-function CalculadoraDeDistancia() {
-  const lugares = [
-    ...Object.entries(CAPITAIS).map(([id, c]) => ({ nome: `Capital de ${id.charAt(0).toUpperCase()}${id.slice(1)}`, x: c.x, y: c.y })),
-    ...Object.values(DUCADOS).flat(),
-    ...ASTRAL.divididos.flatMap(({ capital, ducados }) => [capital, ...ducados]),
-  ];
-  const [origem, setOrigem] = useState(0);
-  const [destino, setDestino] = useState(1);
-  const a = lugares[origem];
-  const b = lugares[destino];
-  const km = Math.round(Math.hypot(a.x - b.x, a.y - b.y) * KM_POR_UNIDADE);
-  const escolha = (valor: number, mudar: (i: number) => void, rotulo: string) => (
-    <label style={{ display: "block", marginTop: 6 }}>
-      {rotulo}
-      <select value={valor} onChange={(e) => mudar(Number(e.target.value))} style={{ display: "block", width: "100%" }}>
-        {lugares.map((l, i) => (
-          <option key={i} value={i}>{l.nome}</option>
-        ))}
-      </select>
-    </label>
-  );
-  return (
-    <details style={{ position: "absolute", left: 12, bottom: 12, zIndex: 20, width: 220, padding: 10, borderRadius: 8, background: "#182738EE", border: "1px solid #8A7A5C", fontSize: 13 }}>
-      <summary style={{ cursor: "pointer" }}>Distâncias</summary>
-      {escolha(origem, setOrigem, "De")}
-      {escolha(destino, setDestino, "Até")}
-      <p style={{ margin: "8px 0 4px", fontWeight: 700 }}>{km} km</p>
-      {VIAGENS.map(([meio, porHora]) => (
-        <div key={meio}>
-          {meio}: {formatarHoras(km / porHora)} ({Math.ceil(km / porHora / HORAS_DE_VIAGEM_POR_DIA)} dia(s))
-        </div>
-      ))}
-    </details>
-  );
-}
+// Lugares para onde o boneco pode viajar
+const LUGARES: Lugar[] = [
+  ...REGIOES_REINOS.map((reg) => ({ nome: `Capital de ${reg.nome}`, ...CAPITAIS[reg.id] })),
+  ...Object.values(DUCADOS).flat(),
+  ...ASTRAL.divididos.flatMap(({ capital, ducados }) => [capital, ...ducados]),
+];
 
 export default MundoReinos;
