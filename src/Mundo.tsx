@@ -26,6 +26,7 @@ import { SEGUNDO_CONTINENTE, REINOS_DO_SEGUNDO, MALTORIO, PONTA_NORTE, AVANCOS, 
 import { TERCEIRO_CONTINENTE } from './TerceiroContinente';
 import { useSaldo } from './saldo';
 import Mercado from './Mercado';
+import ArteDaColeta from './ArteDaColeta';
 import { useViagem, mesmoLugar, OpcoesDeViagem, PainelDeColeta, CalculadoraDeDistancia, MarcadorDoViajante, type Lugar } from './sistemas/viagem';
 import { RelogioDoJogo } from './sistemas/tempo';
 
@@ -735,6 +736,15 @@ export const MundoReinos: React.FC<Props> = ({
     onPartir?.();
   }, [local.x, local.y]);
   const [areaDeColeta, setAreaDeColeta] = useState<(Lugar & { coleta: string }) | null>(null);
+  // no local, o clique abre a coleta; longe, abre as opções de viagem
+  function abrirColeta(area: Lugar & { coleta: string }) {
+    setPainelRegiao(null);
+    setPainelDucado(null);
+    if (mesmoLugar(local, area)) {
+      setAreaDeColeta(null);
+      onColetar?.(area.coleta);
+    } else setAreaDeColeta(area);
+  }
   const destino = painelDucado ? LUGARES.find((l) => l.nome === painelDucado.nome) : undefined;
   const estaNoDestino = !!destino && mesmoLugar(local, destino);
   const [capitalAberta, setCapitalAberta] = useState<{ nome: string; regiao: string } | null>(null);
@@ -1455,22 +1465,10 @@ export const MundoReinos: React.FC<Props> = ({
                   key={`floresta-${x}-${y}`}
                   transform={T(x, y)}
                   style={{ cursor: "pointer" }}
-                  onClick={() => {
-                    setPainelRegiao(null);
-                    setPainelDucado(null);
-                    setAreaDeColeta({ nome: "Floresta", x, y, coleta: "Serraria" });
-                  }}
+                  onClick={() => abrirColeta({ nome: "Floresta", x, y, coleta: "Serraria" })}
                 >
                   <title>Floresta: coletar madeira</title>
-                  <path d="M-38 4 Q-36 -20 -14 -22 Q2 -32 18 -21 Q40 -18 37 4 Q40 22 16 24 Q0 32 -18 23 Q-40 22 -38 4 Z" fill="#3F5C2E" fillOpacity="0.55" />
-                  <ellipse cx="4" cy="14" rx="30" ry="10" fill="#14210F" fillOpacity="0.3" />
-                  {[[-14, -18], [4, -20], [19, -13], [-26, -6], [-6, -8], [11, -5], [28, 0], [-18, 6], [2, 7]].map(([dx, dy], i) => (
-                    <use key={i} href={i % 3 === 0 ? "#carvalho" : "#pinheiro"} transform={`translate(${dx} ${dy}) scale(${0.85 + (i % 3) * 0.12})`} />
-                  ))}
-                  {/* clareira do lenhador: toco e toras cortadas */}
-                  <ellipse cx="14" cy="18" rx="13" ry="6" fill="#8C7A4B" />
-                  <path d="M6 17 h11 M8 21 h11" stroke="#5A3A1E" strokeWidth="3.6" strokeLinecap="round" />
-                  <circle cx="17" cy="17" r="1.8" fill="#D9B47A" /><circle cx="19" cy="21" r="1.8" fill="#D9B47A" />
+                  <ArteDaColeta tipo="Serraria" semente={x} />
                 </g>
               ))}
 
@@ -1482,42 +1480,10 @@ export const MundoReinos: React.FC<Props> = ({
                       key={`jazida-${x}-${y}`}
                       transform={T(x, y)}
                       style={{ cursor: "pointer" }}
-                      onClick={() => {
-                        setPainelRegiao(null);
-                        setPainelDucado(null);
-                        setAreaDeColeta({ nome: local, x, y, coleta: local });
-                      }}
+                      onClick={() => abrirColeta({ nome: local, x, y, coleta: local })}
                     >
                       <title>{ferro ? "Mina de ferro: coletar minério" : "Pedreira: coletar pedra"}</title>
-                      <circle r="24" fill="transparent" />
-                      <ellipse cy="10" rx="27" ry="9" fill="#14100C" fillOpacity="0.3" />
-                      {ferro ? (
-                        <g stroke="#221C18" strokeWidth="1.2" strokeLinejoin="round">
-                          <path d="M-25 11 L-17 -6 L-7 -17 L4 -12 L12 -18 L25 11 Z" fill="#6B5A4E" />
-                          <path d="M12 -18 L25 11 L9 11 L5 -4 Z" fill="#4A3D36" />
-                          <path d="M-9 11 V-2 Q0 -10 9 -2 V11 Z" fill="#120D0B" />
-                          <path d="M-9 11 V-3 H9 V11" fill="none" stroke="#9A6A38" strokeWidth="3" />
-                          <path d="M-3 11 L-8 20 M3 11 L8 20 M-5 15 H5" fill="none" stroke="#3B2B1C" />
-                          <path d="M11 8 h13 l-2 7 h-9 Z" fill="#7A5530" />
-                          <path d="M12 8 l3 -4 l3 3 l3 -4 l3 5 Z" fill="#D9803F" />
-                          <circle cx="14" cy="16" r="2" fill="#221C18" /><circle cx="21" cy="16" r="2" fill="#221C18" />
-                        </g>
-                      ) : (
-                        <g stroke="#2B2924" strokeWidth="1.2" strokeLinejoin="round">
-                          <path d="M-25 8 L-20 -10 L-6 -16 L12 -13 L23 -3 L25 8 Z" fill="#8F8B80" />
-                          <path d="M-20 8 V-3 H-8 V-9 H8 V-4 H18 V8 Z" fill="#BDB9AD" />
-                          <path d="M-20 2 H-4 M-8 -3 H10 M2 3 H18" fill="none" stroke="#6E6A61" />
-                          {[[-17, 9], [-6, 13], [6, 9]].map(([bx, by]) => (
-                            <g key={bx} transform={`translate(${bx} ${by})`}>
-                              <path d="M0 0 h9 v7 h-9 Z" fill="#CFCBBF" />
-                              <path d="M0 0 l3 -3 h9 l-3 3 Z" fill="#E6E2D6" />
-                              <path d="M9 0 l3 -3 v7 l-3 3 Z" fill="#8F8B80" />
-                            </g>
-                          ))}
-                          <path d="M16 9 V-20 L1 -18 M16 -13 L10 -19" fill="none" stroke="#7A5530" strokeWidth="2.4" />
-                          <path d="M3 -18 V-9" fill="none" />
-                        </g>
-                      )}
+                      <ArteDaColeta tipo={local} semente={x} />
                     </g>
                   );
                 })}
