@@ -1564,12 +1564,12 @@ export const MundoReinos: React.FC<Props> = ({
                     strokeWidth="2"
                   />
                   <image
-                    href={imagemCapital}
+                   href={imagemCapital}
                     transform={T(CAPITAIS[reg.id].x, CAPITAIS[reg.id].y)}
-                    x={-24}
-                    y={-40}
-                    width={48}
-                    height={54}
+                    x={-34}
+                    y={-60}
+                    width={68}
+                    height={74}
                   />
                 </g>
               ))}
