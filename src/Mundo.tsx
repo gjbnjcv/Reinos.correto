@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import imagemCapital from './assets/CapitalReal.png';
 import imagemRubius from './assets/Rubius.png';
 import imagemPunhado from './assets/Punhado.png';
@@ -575,6 +575,7 @@ type Props = {
   atividade?: string;
   aoAbrirPainel?: () => void;
   onColetar?: (local: string) => void;
+  onPartir?: () => void; // o boneco saiu do local de coleta
   onReceber?: (item: string, quantidade: number) => void; // põe no inventário
   onSelectRegiao?: (regiao: RegiaoInfo) => void;
   regiaoSelecionadaId?: string;
@@ -703,6 +704,7 @@ export const MundoReinos: React.FC<Props> = ({
   atividade,
   aoAbrirPainel,
   onColetar,
+  onPartir,
   onReceber,
 }) => {
   const [hoveredId, setHoveredId] = useState<string | null>(null);
@@ -727,6 +729,14 @@ export const MundoReinos: React.FC<Props> = ({
   const [quantosDobroes, setQuantosDobroes] = useState(1);
   const [canteiro, setCanteiro] = useState<string | null>(null);
   const { local, viajar } = useViagem(LUGARES, "Capital Thoria");
+  // ao viajar, fecha a coleta do lugar anterior
+  const localAnterior = useRef(`${local.x},${local.y}`);
+  useEffect(() => {
+    const posicao = `${local.x},${local.y}`; // há várias florestas com o mesmo nome
+    if (localAnterior.current === posicao) return;
+    localAnterior.current = posicao;
+    onPartir?.();
+  }, [local.x, local.y]);
   const [areaDeColeta, setAreaDeColeta] = useState<(Lugar & { coleta: string }) | null>(null);
   const destino = painelDucado ? LUGARES.find((l) => l.nome === painelDucado.nome) : undefined;
   const estaNoDestino = !!destino && mesmoLugar(local, destino);

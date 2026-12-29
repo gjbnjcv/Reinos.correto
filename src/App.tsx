@@ -261,6 +261,7 @@ function App() {
           return { ...atual, [item]: tem + quantidade } as Inventario;
         })
       }
+      onPartir={() => setLocalColeta('')}
       onDoar={(item, quantidade) =>
         setInventario((atual) => {
           const tem = atual[item] ?? 0;
@@ -351,43 +352,13 @@ function App() {
                   <h3>Locais de Coleta</h3>
 
                   {!localColeta && (
-                    <div style={estiloGrade}>
-                      {(
-                        [
-                          ['Serraria', '🪓', 'Coleta de madeira.', imagemSerraria],
-                          ['Pedreira', '⛏️', 'Coleta de pedras.', imagemPedreira],
-                          ['Minas de ferro', '⛏️', 'Coleta de minério de ferro.', imagemMinasdeFerro]
-                        ] as [string, string, string, string][]
-                      ).map(([nome, icone, descricao, imagem]) => (
-                        <button
-                          key={nome}
-                          onClick={() => setLocalColeta(nome)}
-                          style={{ ...estiloBotao, padding: '12px', overflow: 'hidden' }}
-                        >
-                          <img
-                            src={imagem}
-                            alt={nome}
-                            style={{
-                              width: '100%',
-                              height: '150px',
-                              objectFit: 'cover',
-                              borderRadius: '18px'
-                            }}
-                          />
-                          <div style={{ fontSize: '35px' }}>{icone}</div>
-                          <strong>{nome}</strong>
-                          <p>{descricao}</p>
-                        </button>
-                      ))}
-                    </div>
+                    <p>Para coletar, viaje pelo mapa até uma floresta, pedreira ou mina e clique em Coletar.</p>
                   )}
 
                   {/* SERRARIA */}
                   {localColeta === 'Serraria' && (
                     <div>
-                      <button onClick={() => setLocalColeta('')} style={estiloBotao}>
-                        ← Voltar aos locais
-                      </button>
+                      <img src={imagemSerraria} alt="Serraria" style={{ width: '100%', maxWidth: '560px', height: '260px', objectFit: 'cover', borderRadius: '18px' }} />
                       <h3>🪓 Serraria</h3>
                       <p>Local de coleta de madeira.</p>
                       <p>Madeira recebida por coleta: 1 unidade.</p>
@@ -413,28 +384,8 @@ function App() {
                   {/* PEDREIRA */}
                   {localColeta === 'Pedreira' && (
                     <div>
-                      <button onClick={() => setLocalColeta('')} style={estiloBotao}>
-                        ← Voltar aos locais
-                      </button>
-                      <div
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          gap: '15px'
-                        }}
-                      >
-                        <img
-                          src={Imagens.Pedra}
-                          alt="Pedra"
-                          style={{
-                            width: '185px',
-                            height: '180px',
-                            objectFit: 'contain'
-                          }}
-                        />
-                        <h3>Pedreira</h3>
-                      </div>
+                      <img src={imagemPedreira} alt="Pedreira" style={{ width: '100%', maxWidth: '560px', height: '260px', objectFit: 'cover', borderRadius: '18px' }} />
+                      <h3>⛏️ Pedreira</h3>
                       <p>Local de coleta de pedras.</p>
                       <p>Pedra recebida por coleta: 1 unidade.</p>
                       <p>Experiência recebida: 1,75 XP.</p>
@@ -459,9 +410,7 @@ function App() {
                   {/* MINAS DE FERRO */}
                   {localColeta === 'Minas de ferro' && (
                     <div>
-                      <button onClick={() => setLocalColeta('')} style={estiloBotao}>
-                        ← Voltar aos locais
-                      </button>
+                      <img src={imagemMinasdeFerro} alt="Minas de ferro" style={{ width: '100%', maxWidth: '560px', height: '260px', objectFit: 'cover', borderRadius: '18px' }} />
                       <h3>⛏️ Minas de ferro</h3>
                       <p>Local de coleta de minério de ferro.</p>
                       <p>Minério de ferro recebido por coleta: 1 unidade.</p>
