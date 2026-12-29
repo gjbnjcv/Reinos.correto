@@ -564,6 +564,30 @@ const FLORESTAS_ASTRAL: [number, number][] = (() => {
   }
   return escolhidas;
 })();
+// Empurra as áreas de coleta para longe dos castelos, para não os taparem
+const CASTELOS = [
+  ...Object.values(CAPITAIS),
+  ...Object.values(DUCADOS).flat(),
+  ...ASTRAL.divididos.flatMap(({ capital, ducados }) => [capital, ...ducados]),
+];
+function afastar(x: number, y: number, minimo: number): [number, number] {
+  for (let volta = 0; volta < 6; volta++) {
+    for (const c of CASTELOS) {
+      const d = Math.hypot(x - c.x, y - c.y);
+      if (d >= minimo) continue;
+      const angulo = d ? Math.atan2(y - c.y, x - c.x) : Math.PI / 4;
+      x = c.x + minimo * Math.cos(angulo);
+      y = c.y + minimo * Math.sin(angulo);
+    }
+  }
+  return [x, y];
+}
+const MATAS = [...FLORESTAS, ...FLORESTAS_ASTRAL].map(([x, y]) => afastar(x, y, 78));
+const JAZIDAS_LIVRES = JAZIDAS.map((j) => {
+  const [x, y] = afastar(j.x, j.y, 66);
+  return { ...j, x, y };
+});
+
 const MANCHAS_ASTRAL: [number, number][] = [
   [1120, -300], [1330, -430], [1600, -330], [1820, -250], [1500, -60], [1720, 60], [1330, 130], [1110, 40], [1620, -130],
 ];
@@ -1076,7 +1100,7 @@ export const MundoReinos: React.FC<Props> = ({
             </radialGradient>
             <mask id="manchas-terra" maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="700">
               {/* poucas manchas, junto de pedreiras e minas */}
-              {JAZIDAS.map(({ x, y }) => (
+              {JAZIDAS_LIVRES.map(({ x, y }) => (
                 <ellipse key={`${x}-${y}`} transform={T(x, y)} rx="40" ry="32" fill="url(#suave)" />
               ))}
             </mask>
@@ -1443,7 +1467,7 @@ export const MundoReinos: React.FC<Props> = ({
               {/* Mapa político: só as concentrações de árvores, sem coleta */}
               {modo === "politico" && (
                 <g style={{ pointerEvents: "none" }}>
-                  {[...FLORESTAS, ...FLORESTAS_ASTRAL].map(([x, y]) => (
+                  {MATAS.map(([x, y]) => (
                     <g key={`mata-${x}-${y}`} transform={T(x, y)}>
                       {[[-12, -14], [2, -17], [15, -12], [-22, -5], [-7, -6], [8, -4], [23, -2], [-15, 5], [0, 4], [15, 8], [-6, 14], [7, 16]].map(([dx, dy]) => (
                         <use key={`${dx}-${dy}`} href={(dx + dy) % 3 === 0 ? "#pinheiro" : "#carvalho"} x={dx} y={dy} />
@@ -1453,9 +1477,7 @@ export const MundoReinos: React.FC<Props> = ({
                 </g>
               )}
 
-              {modo === "recursos" && FLORESTAS.filter(([x, y]) =>
-                Object.values(CAPITAIS).every((c) => Math.hypot(c.x - x, c.y - y) > 60)
-              ).concat(FLORESTAS_ASTRAL).map(([x, y]) => (
+              {modo === "recursos" && MATAS.map(([x, y]) => (
                 <g
                   key={`floresta-${x}-${y}`}
                   transform={T(x, y)}
@@ -1467,20 +1489,20 @@ export const MundoReinos: React.FC<Props> = ({
                   }}
                 >
                   <title>Floresta: coletar madeira</title>
-                  <ellipse rx="38" ry="30" fill="#4E6A3A" fillOpacity="0.35" />
-                  {/* pinheiros, de trás para a frente */}
-                  {[[1, -23], [8, -19], [19, -18], [-10, -17], [-21, -15], [-2, -13], [-30, -12], [28, -10], [19, -9], [-11, -8], [-19, -7], [4, -7], [-3, -4], [12, -4], [-34, -2], [34, -2], [23, -1], [3, 4], [-5, 4], [11, 4], [-14, 5], [-27, 6], [32, 8], [20, 10], [-1, 12], [9, 13], [-22, 13], [-30, 14], [-10, 15], [25, 18], [17, 22], [-16, 22], [8, 22], [-3, 22]].sort((a, b) => a[1] - b[1]).map(([dx, dy], i) => (
-                    <use
-                      key={i}
-                      href={i % 3 === 0 ? "#pinheiro" : "#carvalho"}
-                      transform={`translate(${dx} ${dy * 0.7}) scale(${0.75 + (i % 4) * 0.1})`}
-                    />
+                  <path d="M-38 4 Q-36 -20 -14 -22 Q2 -32 18 -21 Q40 -18 37 4 Q40 22 16 24 Q0 32 -18 23 Q-40 22 -38 4 Z" fill="#3F5C2E" fillOpacity="0.55" />
+                  <ellipse cx="4" cy="14" rx="30" ry="10" fill="#14210F" fillOpacity="0.3" />
+                  {[[-14, -18], [4, -20], [19, -13], [-26, -6], [-6, -8], [11, -5], [28, 0], [-18, 6], [2, 7]].map(([dx, dy], i) => (
+                    <use key={i} href={i % 3 === 0 ? "#carvalho" : "#pinheiro"} transform={`translate(${dx} ${dy}) scale(${0.85 + (i % 3) * 0.12})`} />
                   ))}
+                  {/* clareira do lenhador: toco e toras cortadas */}
+                  <ellipse cx="14" cy="18" rx="13" ry="6" fill="#8C7A4B" />
+                  <path d="M6 17 h11 M8 21 h11" stroke="#5A3A1E" strokeWidth="3.6" strokeLinecap="round" />
+                  <circle cx="17" cy="17" r="1.8" fill="#D9B47A" /><circle cx="19" cy="21" r="1.8" fill="#D9B47A" />
                 </g>
               ))}
 
               {/* Jazidas de pedra e de ferro */}
-              {modo === "recursos" && [...JAZIDAS].sort((a, b) => fundo(a.x, a.y) - fundo(b.x, b.y)).map(({ local, x, y }) => {
+              {modo === "recursos" && [...JAZIDAS_LIVRES].sort((a, b) => fundo(a.x, a.y) - fundo(b.x, b.y)).map(({ local, x, y }) => {
                   const ferro = local === "Minas de ferro";
                   return (
                     <g
@@ -1495,13 +1517,34 @@ export const MundoReinos: React.FC<Props> = ({
                     >
                       <title>{ferro ? "Mina de ferro: coletar minério" : "Pedreira: coletar pedra"}</title>
                       <circle r="24" fill="transparent" />
-                      {[[-12, -4, 0.8], [8, -7, 1], [-2, 3, 1.25], [15, 5, 0.75], [-17, 8, 0.7]].map(([dx, dy, k]) => (
-                        <g key={`${dx}-${dy}`} transform={`translate(${dx} ${dy}) scale(${k})`}>
-                          <path d="M-11 7 L-8 -4 L0 -10 L9 -3 L12 7 Z" fill={ferro ? "#4A4240" : "#B9B6AC"} stroke="#22201D" strokeWidth="1.3" />
-                          <path d="M0 -10 L9 -3 L12 7 L2 7 L3 -2 Z" fill={ferro ? "#322C2B" : "#8D8A82"} />
-                          {ferro && <path d="M-6 0 l4 -3 l2 4 Z M3 1 l4 1 l-2 4 Z" fill="#D9803F" />}
+                      <ellipse cy="10" rx="27" ry="9" fill="#14100C" fillOpacity="0.3" />
+                      {ferro ? (
+                        <g stroke="#221C18" strokeWidth="1.2" strokeLinejoin="round">
+                          <path d="M-25 11 L-17 -6 L-7 -17 L4 -12 L12 -18 L25 11 Z" fill="#6B5A4E" />
+                          <path d="M12 -18 L25 11 L9 11 L5 -4 Z" fill="#4A3D36" />
+                          <path d="M-9 11 V-2 Q0 -10 9 -2 V11 Z" fill="#120D0B" />
+                          <path d="M-9 11 V-3 H9 V11" fill="none" stroke="#9A6A38" strokeWidth="3" />
+                          <path d="M-3 11 L-8 20 M3 11 L8 20 M-5 15 H5" fill="none" stroke="#3B2B1C" />
+                          <path d="M11 8 h13 l-2 7 h-9 Z" fill="#7A5530" />
+                          <path d="M12 8 l3 -4 l3 3 l3 -4 l3 5 Z" fill="#D9803F" />
+                          <circle cx="14" cy="16" r="2" fill="#221C18" /><circle cx="21" cy="16" r="2" fill="#221C18" />
                         </g>
-                      ))}
+                      ) : (
+                        <g stroke="#2B2924" strokeWidth="1.2" strokeLinejoin="round">
+                          <path d="M-25 8 L-20 -10 L-6 -16 L12 -13 L23 -3 L25 8 Z" fill="#8F8B80" />
+                          <path d="M-20 8 V-3 H-8 V-9 H8 V-4 H18 V8 Z" fill="#BDB9AD" />
+                          <path d="M-20 2 H-4 M-8 -3 H10 M2 3 H18" fill="none" stroke="#6E6A61" />
+                          {[[-17, 9], [-6, 13], [6, 9]].map(([bx, by]) => (
+                            <g key={bx} transform={`translate(${bx} ${by})`}>
+                              <path d="M0 0 h9 v7 h-9 Z" fill="#CFCBBF" />
+                              <path d="M0 0 l3 -3 h9 l-3 3 Z" fill="#E6E2D6" />
+                              <path d="M9 0 l3 -3 v7 l-3 3 Z" fill="#8F8B80" />
+                            </g>
+                          ))}
+                          <path d="M16 9 V-20 L1 -18 M16 -13 L10 -19" fill="none" stroke="#7A5530" strokeWidth="2.4" />
+                          <path d="M3 -18 V-9" fill="none" />
+                        </g>
+                      )}
                     </g>
                   );
                 })}

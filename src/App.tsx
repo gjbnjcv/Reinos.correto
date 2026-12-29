@@ -1,10 +1,11 @@
 import React from 'react';
 import { personagemInicial } from './sistemas/Personagem';
 import type { Personagem } from './sistemas/Personagem';
-import { inventarioInicial, calcularPesoTotal, calcularEspacoDisponivel } from './sistemas/Inventário';
+import { inventarioInicial } from './sistemas/Inventário';
 import type { Inventario } from './sistemas/Inventário';
 import { Serraria, Pedreira, Minas } from './sistemas/Coletas';
 import MundoReinos from './Mundo';
+import Bolsa from './Bolsa';
 import ColetaTela, { type DadosDaColeta } from './ColetaTela';
 
 // IMAGENS DOS LOCAIS
@@ -288,41 +289,7 @@ function App() {
                   </div>
                 </div>
         ),
-        Bolsa: (
-                <div style={estiloGrade}>
-                  {([
-                    ['madeira', 'Madeira', 'tronco', '🪵'],
-                    ['pedra', 'Pedra', 'Pedra', '🪨'],
-                    ['minerioDeferro', 'Minério de ferro', 'Ferro', '⛓️'],
-                    ['palha', 'Palha', 'Palha', '🌾'],
-                    ['pregos', 'Pregos', 'Pregos', '📌'],
-                    ['tabuas', 'Tábuas', 'Tabuas', '🟫'],
-                    ['repolho', 'Repolho', 'Repolho', '🥬'],
-                    ['picareta', 'Picareta', 'Picareta', '⛏️'],
-                    ['machado', 'Machado', 'Machado', '🪓'],
-                    ['bolsaPequena', 'Bolsa pequena', 'BolsaPequena', '👝']
-                  ] as const)
-                    // só aparece o que o jogador tem
-                    .filter(([item]) => Number(inventario[item] ?? 0) > 0)
-                    .map(([item, nome, foto, icone]) => (
-                    <div key={item} style={estiloCard}>
-                      {fotoDoRecurso(foto)
-                        ? <img src={fotoDoRecurso(foto)} alt={nome} style={{ width: '64px', height: '64px', objectFit: 'contain' }} />
-                        : <div style={{ fontSize: '44px', lineHeight: '64px' }}>{icone}</div>}
-                      <div><strong>{nome}</strong></div>
-                      <p>{Number((inventario as unknown as Record<string, number>)[item] ?? 0)}</p>
-                    </div>
-                  ))}
-                  <div style={estiloCard}>
-                    <strong>🎒 Peso</strong>
-                    <p>{calcularPesoTotal(inventario).toFixed(2)} / 15 kg</p>
-                  </div>
-                  <div style={estiloCard}>
-                    <strong>📦 Espaço livre</strong>
-                    <p>{calcularEspacoDisponivel(inventario).toFixed(2)} kg</p>
-                  </div>
-                </div>
-        ),
+        Bolsa: <Bolsa inventario={inventario} />,
         Recursos: (
                 <>
                   <h3>Locais de Coleta</h3>
