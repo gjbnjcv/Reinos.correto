@@ -15,15 +15,6 @@ import { Imagens } from './sistemas/Imagens';
 import imagemPersonagem from './assets/Personagem.png';
 
 // ESTILOS REUTILIZÁVEIS
-const estiloBotao: React.CSSProperties = {
-  background: '#171912',
-  color: '#eee4ca',
-  border: '1px solid #806039',
-  borderRadius: '6px',
-  padding: '10px 16px',
-  cursor: 'pointer'
-};
-
 const estiloCard: React.CSSProperties = {
   background: '#171912',
   border: '1px solid #665333',
