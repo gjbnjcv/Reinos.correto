@@ -198,31 +198,7 @@ const MONTANHAS: [number, number, number][] = [
   [711, 193, 0.67],
 ];
 
-// Jazidas: local de coleta e posição no mapa
-const JAZIDAS = [
-  { local: "Pedreira", x: 330, y: 130 },
-  { local: "Pedreira", x: 680, y: 180 },
-  { local: "Pedreira", x: 120, y: 300 },
-  { local: "Pedreira", x: 400, y: 420 },
-  { local: "Pedreira", x: 620, y: 350 },
-  { local: "Pedreira", x: 880, y: 300 },
-  { local: "Pedreira", x: 470, y: 590 },
-  { local: "Pedreira", x: 700, y: 520 },
-  { local: "Minas de ferro", x: 400, y: 210 },
-  { local: "Minas de ferro", x: 590, y: 170 },
-  { local: "Minas de ferro", x: 250, y: 420 },
-  { local: "Minas de ferro", x: 560, y: 300 },
-  { local: "Minas de ferro", x: 720, y: 260 },
-  { local: "Minas de ferro", x: 830, y: 370 },
-  { local: "Minas de ferro", x: 420, y: 560 },
-  { local: "Minas de ferro", x: 640, y: 590 },
-];
 
-const FLORESTAS: [number, number][] = [
-  [760, 250], [810, 265], [845, 290], [735, 330],
-  [820, 390], [860, 420], [740, 465], [790, 485],
-  [160, 340], [205, 365], [290, 500], [550, 210],
-];
 
 
 // Entorta as linhas. O desvio depende só da posição, então dois vizinhos
@@ -545,25 +521,6 @@ const SERRA_ASTRAL: [number, number, number][] = Array.from({ length: 34 }, (_, 
 });
 
 const ASTRAL = montarAstral();
-// Florestas do Continente Astral: espalhadas longe dos castelos, da serra e umas das outras
-const FLORESTAS_ASTRAL: [number, number][] = (() => {
-  const castelos = ASTRAL.divididos.flatMap(({ capital, ducados }) => [capital, ...ducados]);
-  const escolhidas: [number, number][] = [];
-  for (let i = 1; i <= 400 && escolhidas.length < 14; i++) {
-    // espiral: cobre o continente por igual
-    const raio = 0.68 * Math.sqrt((i % 97) / 97);
-    const a = i * 2.39996;
-    const x = SEGUNDO_CONTINENTE.x + SEGUNDO_CONTINENTE.rx * raio * Math.cos(a);
-    const y = SEGUNDO_CONTINENTE.y + SEGUNDO_CONTINENTE.ry * raio * Math.sin(a);
-    if (
-      castelos.every((c) => Math.hypot(c.x - x, c.y - y) > 70) &&
-      SERRA_ASTRAL.every(([mx, my]) => Math.hypot(mx - x, my - y) > 60) &&
-      escolhidas.every(([fx, fy]) => Math.hypot(fx - x, fy - y) > 130)
-    )
-      escolhidas.push([x, y]);
-  }
-  return escolhidas;
-})();
 // Empurra as áreas de coleta para longe dos castelos, para não os taparem
 const CASTELOS = [
   ...Object.values(CAPITAIS),
@@ -582,11 +539,27 @@ function afastar(x: number, y: number, minimo: number): [number, number] {
   }
   return [x, y];
 }
-const MATAS = [...FLORESTAS, ...FLORESTAS_ASTRAL].map(([x, y]) => afastar(x, y, 78));
-const JAZIDAS_LIVRES = JAZIDAS.map((j) => {
-  const [x, y] = afastar(j.x, j.y, 66);
-  return { ...j, x, y };
+// Um local de coleta por reino: [reino, tipo]
+const COLETA_DE_MIR: [string, string][] = [
+  ["maurisia", "Serraria"], ["ferrinte", "Minas de ferro"], ["tyros", "Pedreira"], ["islav", "Serraria"], ["fjordan", "Pedreira"],
+];
+const COLETA_DE_ASTRAL: Record<string, string> = {
+  Alstramund: "Minas de ferro", Huntario: "Serraria", Caliros: "Pedreira", Anis: "Serraria",
+  Lunaris: "Pedreira", Hantero: "Minas de ferro", "Maltório": "Serraria",
+};
+const LOCAIS_DE_COLETA = [
+  ...COLETA_DE_MIR.map(([reino, local]) => ({ local, x: CAPITAIS[reino].x + 75, y: CAPITAIS[reino].y + 45 })),
+  ...ASTRAL.paises.map(({ nome, x, y }) => ({
+    local: COLETA_DE_ASTRAL[nome.split(" de ").pop()!],
+    x,
+    y: y + 50, // abaixo do nome do reino
+  })),
+].map((j) => {
+  const [x, y] = afastar(j.x, j.y, 70);
+  return { local: j.local, x, y };
 });
+const MATAS = LOCAIS_DE_COLETA.filter((j) => j.local === "Serraria").map((j): [number, number] => [j.x, j.y]);
+const JAZIDAS_LIVRES = LOCAIS_DE_COLETA.filter((j) => j.local !== "Serraria");
 
 const MANCHAS_ASTRAL: [number, number][] = [
   [1120, -300], [1330, -430], [1600, -330], [1820, -250], [1500, -60], [1720, 60], [1330, 130], [1110, 40], [1620, -130],
