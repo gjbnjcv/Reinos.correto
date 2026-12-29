@@ -7,6 +7,11 @@ export const PESOS_ITENS = {
       argila: 1.95,
        minerioDeferro: 3.00,
 
+  // Ferramentas e equipamentos
+  picareta: 3.0,
+  machado: 2.5,
+  bolsaPequena: 0.6,
+
       feixeDetrigo: 0.35,
         cenoura: 0.20,
           tomate: 0.15,

@@ -7,6 +7,8 @@ export type DadosDaColeta = {
 
 type Props = {
   dados: DadosDaColeta;
+  fotoFerramenta?: string;
+  temFerramenta: boolean;
   fadigaAtual: number;
   ocupado: boolean;
   tempoRestante: string;
@@ -19,7 +21,7 @@ const bloco: React.CSSProperties = { background: "#2D1A0E", border: "1px solid #
 const botao: React.CSSProperties = { background: "#806039", color: "#FFF0CF", border: "1px solid #D6B36A", borderRadius: 8, padding: "10px 16px", cursor: "pointer", fontSize: 15 };
 const numero = (n: number) => n.toLocaleString("pt-BR");
 
-export default function ColetaTela({ dados, fadigaAtual, ocupado, tempoRestante, mensagem, iniciar, sair }: Props) {
+export default function ColetaTela({ dados, fotoFerramenta, temFerramenta, fadigaAtual, ocupado, tempoRestante, mensagem, iniciar, sair }: Props) {
   const [escolha, setEscolha] = useState(1);
   // turnos possíveis sem a fadiga chegar a 0
   const maximo = Math.max(0, Math.floor((fadigaAtual - 1) / dados.fadiga));
@@ -83,7 +85,8 @@ export default function ColetaTela({ dados, fadigaAtual, ocupado, tempoRestante,
         </div>
         <div style={bloco}>
           <strong>Ferramenta necessária</strong>
-          <p style={{ marginBottom: 0 }}>{dados.ferramenta}: ainda não existe no inventário (não é exigida por enquanto).</p>
+          {fotoFerramenta && <img src={fotoFerramenta} alt={dados.ferramenta} style={{ display: "block", width: 72, height: 72, objectFit: "contain" }} />}
+          <p style={{ marginBottom: 0 }}>{dados.ferramenta}: {temFerramenta ? "no seu inventário" : "você não tem"} (não é exigida por enquanto).</p>
         </div>
       </div>
     </div>

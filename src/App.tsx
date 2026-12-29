@@ -46,9 +46,13 @@ function App() {
     const personagemCarregado = carregarDados('reinos_personagem', personagemInicial);
     return { ...personagemCarregado, fadiga: 100 };
   });
-  const [inventario, setInventario] = React.useState<Inventario>(() =>
-    carregarDados('reinos_inventario', inventarioInicial)
-  );
+  const [inventario, setInventario] = React.useState<Inventario>(() => ({
+    // entregues uma vez: se já existirem no inventário salvo, vale o que está salvo
+    picareta: 1,
+    machado: 1,
+    bolsaPequena: 1,
+    ...carregarDados('reinos_inventario', inventarioInicial)
+  }));
   const [turnoColeta, setTurnoColeta] = React.useState<Serraria.TurnoColeta | null>(() =>
     carregarDados<Serraria.TurnoColeta | null>('reinos_turno_coleta', null)
   );
@@ -218,6 +222,8 @@ function App() {
       <ColetaTela
         key={localColeta}
         dados={COLETAS[localColeta]}
+        fotoFerramenta={fotoDoRecurso(COLETAS[localColeta].ferramenta)}
+        temFerramenta={(inventario[COLETAS[localColeta].ferramenta.toLowerCase()] ?? 0) > 0}
         fadigaAtual={personagem.fadiga}
         ocupado={ocupado}
         tempoRestante={tempoFormatado}
@@ -290,7 +296,10 @@ function App() {
                     ['minerioDeferro', 'Minério de ferro', 'Ferro', '⛓️'],
                     ['palha', 'Palha', 'Palha', '🌾'],
                     ['pregos', 'Pregos', 'Pregos', '📌'],
-                    ['tabuas', 'Tábuas', 'Tabuas', '🟫']
+                    ['tabuas', 'Tábuas', 'Tabuas', '🟫'],
+                    ['picareta', 'Picareta', 'Picareta', '⛏️'],
+                    ['machado', 'Machado', 'Machado', '🪓'],
+                    ['bolsaPequena', 'Bolsa pequena', 'BolsaPequena', '👝']
                   ] as const).map(([item, nome, foto, icone]) => (
                     <div key={item} style={estiloCard}>
                       {fotoDoRecurso(foto)
