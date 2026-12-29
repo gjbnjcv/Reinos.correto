@@ -76,7 +76,7 @@ export function PainelDeColeta(props: {
     { style: { ...caixa, right: 12, bottom: 12, width: 240 } },
     h("strong", null, area.nome),
     h(OpcoesDeViagem, { atual, destino: area, viajar }),
-    mesmoLugar(atual, area) && h("button", { type: "button", style: botao, onClick: coletar }, "Coletar"),
+    mesmoLugar(atual, area) && h("button", { type: "button", style: botao, onClick: coletar }, "Entrar"),
     h("button", { type: "button", style: botao, onClick: fechar }, "Fechar")
   );
 }

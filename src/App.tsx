@@ -5,6 +5,7 @@ import { inventarioInicial, calcularPesoTotal, calcularEspacoDisponivel } from '
 import type { Inventario } from './sistemas/Inventário';
 import { Serraria, Pedreira, Minas } from './sistemas/Coletas';
 import MundoReinos from './Mundo';
+import ColetaTela, { type DadosDaColeta } from './ColetaTela';
 
 // IMAGENS DOS LOCAIS
 import imagemSerraria from './assets/Serraria.jpg';
@@ -183,76 +184,57 @@ function App() {
      );
      }
 
-  // INICIAR COLETA DE MADEIRA
-  function coletarMadeira() {
-    if (ocupado) {
-      setMensagemColeta('Já existe uma atividade em andamento.');
-      return;
+
+  // dados de cada coleta (por turno)
+  const fotoDoRecurso = (nome: string) => (Imagens as unknown as Record<string, string | undefined>)[nome];
+  const COLETAS: Record<string, DadosDaColeta> = {
+    Serraria: { titulo: '🪓 Serraria', foto: imagemSerraria, recurso: 'Madeira', icone: '🪵', imagemRecurso: fotoDoRecurso('tronco'), quantidade: 1, xp: 1.5, minutos: 25, fadiga: 30, ferramenta: 'Machado' },
+    Pedreira: { titulo: '⛏️ Pedreira', foto: imagemPedreira, recurso: 'Pedra', icone: '🪨', imagemRecurso: fotoDoRecurso('Pedra'), quantidade: 1, xp: 1.75, minutos: 35, fadiga: 45, ferramenta: 'Picareta' },
+    'Minas de ferro': { titulo: '⛏️ Minas de ferro', foto: imagemMinasdeFerro, recurso: 'Minério de ferro', icone: '⚙️', imagemRecurso: fotoDoRecurso('MinerioDeFerro'), quantidade: 1, xp: 1.25, minutos: 40, fadiga: 30, ferramenta: 'Picareta' },
+  };
+
+  // faz os turnos em sequência: cada um começa quando o anterior termina
+  function iniciarColeta(local: string, turnos: number) {
+    if (ocupado) return setMensagemColeta('Já existe uma atividade em andamento.');
+    let p = personagem;
+    let inv = inventario;
+    let inicio = Date.now();
+    let feitos = 0;
+    let ultimo: any = null;
+    const modulo: any = local === 'Serraria' ? Serraria : local === 'Pedreira' ? Pedreira : Minas;
+    while (feitos < turnos) {
+      const r = modulo.executarColeta(p, inv, inicio, ultimo);
+      if (!r) break;
+      p = r.personagem;
+      inv = r.inventario;
+      ultimo = r.turno;
+      inicio = r.turno.terminaEm;
+      feitos++;
     }
-
-    const resultado = Serraria.executarColeta(personagem, inventario, Date.now(), turnoColeta);
-    if (!resultado) {
-      setMensagemColeta(
-        'Não foi possível iniciar a coleta. Verifique sua fadiga, o espaço disponível no inventário ou se existe uma atividade em andamento.'
-      );
-      return;
-    }
-
-    setPersonagem(resultado.personagem);
-    setInventario(resultado.inventario);
-    setTurnoColeta(resultado.turno);
-    setMensagemColeta(
-      'Coleta iniciada! Você recebeu em seu inventário 1 madeira. XP ganho em coleta: 1,5 XP.'
-    );
-  }
-
-  // INICIAR COLETA DE PEDRA
-  function coletarPedra() {
-    if (ocupado) {
-      setMensagemColeta('Já existe uma atividade em andamento.');
-      return;
-    }
-
-    const resultado = Pedreira.executarColeta(personagem, inventario, Date.now(), turnoPedreira);
-    if (!resultado) {
-      setMensagemColeta(
-        'Não foi possível iniciar a coleta. Verifique sua fadiga, o espaço disponível no inventário ou se existe uma atividade em andamento.'
-      );
-      return;
-    }
-
-    setPersonagem(resultado.personagem);
-    setInventario(resultado.inventario);
-    setTurnoPedreira(resultado.turno);
-    setMensagemColeta(
-      'Coleta iniciada! Você recebeu em seu inventário 1 pedra. XP ganho em coleta: 1,75 XP.'
-    );
-  }
-
-  // INICIAR COLETA DE FERRO
-  function coletarMinerio() {
-    if (ocupado) {
-      setMensagemColeta('Já existe uma atividade em andamento.');
-      return;
-    }
-
-    const resultado = Minas.executarColeta(personagem, inventario, Date.now(), turnoMinas);
-    if (!resultado) {
-      setMensagemColeta(
-        'Não foi possível iniciar a coleta. Verifique sua fadiga, o espaço disponível no inventário ou se existe uma atividade em andamento.'
-      );
-      return;
-    }
-
-    setPersonagem(resultado.personagem);
-    setInventario(resultado.inventario);
-    setTurnoMinas(resultado.turno);
-    setMensagemColeta(
-      'Coleta iniciada! Você recebeu em seu inventário 1 minério de ferro. XP ganho em coleta: 1,25 XP.'
-    );
+    if (!feitos) return setMensagemColeta('Não foi possível coletar. Verifique a fadiga e o espaço na mochila.');
+    setPersonagem(p);
+    setInventario(inv);
+    if (local === 'Serraria') setTurnoColeta(ultimo);
+    else if (local === 'Pedreira') setTurnoPedreira(ultimo);
+    else setTurnoMinas(ultimo);
+    const d = COLETAS[local];
+    setMensagemColeta(`Coleta iniciada: ${feitos} turno(s), ${d.quantidade * feitos} de ${d.recurso.toLowerCase()} e ${(d.xp * feitos).toLocaleString('pt-BR')} XP.` + (feitos < turnos ? ' Os demais turnos não couberam.' : ''));
   }
 
   return (
+    <>
+    {COLETAS[localColeta] && (
+      <ColetaTela
+        key={localColeta}
+        dados={COLETAS[localColeta]}
+        fadigaAtual={personagem.fadiga}
+        ocupado={ocupado}
+        tempoRestante={tempoFormatado}
+        mensagem={mensagemColeta}
+        iniciar={(turnos) => iniciarColeta(localColeta, turnos)}
+        sair={() => { setLocalColeta(''); setMensagemColeta(''); }}
+      />
+    )}
     <MundoReinos
       estoque={inventario}
       onReceber={(item, quantidade) =>
@@ -352,90 +334,14 @@ function App() {
                   <h3>Locais de Coleta</h3>
 
                   {!localColeta && (
-                    <p>Para coletar, viaje pelo mapa até uma floresta, pedreira ou mina e clique em Coletar.</p>
+                    <p>Para coletar, viaje pelo mapa até uma floresta, pedreira ou mina e clique em Entrar.</p>
                   )}
 
-                  {/* SERRARIA */}
-                  {localColeta === 'Serraria' && (
-                    <div>
-                      <img src={imagemSerraria} alt="Serraria" style={{ width: '100%', maxWidth: '560px', height: '260px', objectFit: 'cover', borderRadius: '18px' }} />
-                      <h3>🪓 Serraria</h3>
-                      <p>Local de coleta de madeira.</p>
-                      <p>Madeira recebida por coleta: 1 unidade.</p>
-                      <p>Experiência recebida: 1,5 XP.</p>
-                      <p>Tempo de atividade: 25 minutos.</p>
-                      <p>Consumo de fadiga: 30 pontos.</p>
-                      <button
-                        onClick={coletarMadeira}
-                        disabled={ocupado}
-                        style={{
-                          ...estiloBotao,
-                          background: ocupado ? '#51452e' : '#806039',
-                          opacity: ocupado ? 0.6 : 1,
-                          cursor: ocupado ? 'not-allowed' : 'pointer'
-                        }}
-                      >
-                        {ocupado ? 'Atividade em andamento' : '🪓 Coletar madeira'}
-                      </button>
-                      {mensagemColeta && <p style={{ marginTop: '15px' }}>{mensagemColeta}</p>}
-                    </div>
-                  )}
-
-                  {/* PEDREIRA */}
-                  {localColeta === 'Pedreira' && (
-                    <div>
-                      <img src={imagemPedreira} alt="Pedreira" style={{ width: '100%', maxWidth: '560px', height: '260px', objectFit: 'cover', borderRadius: '18px' }} />
-                      <h3>⛏️ Pedreira</h3>
-                      <p>Local de coleta de pedras.</p>
-                      <p>Pedra recebida por coleta: 1 unidade.</p>
-                      <p>Experiência recebida: 1,75 XP.</p>
-                      <p>Tempo de atividade: 35 minutos.</p>
-                      <p>Consumo de fadiga: 45 pontos.</p>
-                      <button
-                        onClick={coletarPedra}
-                        disabled={ocupado}
-                        style={{
-                          ...estiloBotao,
-                          background: ocupado ? '#51452e' : '#806039',
-                          opacity: ocupado ? 0.6 : 1,
-                          cursor: ocupado ? 'not-allowed' : 'pointer'
-                        }}
-                      >
-                        {ocupado ? 'Atividade em andamento' : '⛏️ Coletar pedra'}
-                      </button>
-                      {mensagemColeta && <p style={{ marginTop: '15px' }}>{mensagemColeta}</p>}
-                    </div>
-                  )}
-
-                  {/* MINAS DE FERRO */}
-                  {localColeta === 'Minas de ferro' && (
-                    <div>
-                      <img src={imagemMinasdeFerro} alt="Minas de ferro" style={{ width: '100%', maxWidth: '560px', height: '260px', objectFit: 'cover', borderRadius: '18px' }} />
-                      <h3>⛏️ Minas de ferro</h3>
-                      <p>Local de coleta de minério de ferro.</p>
-                      <p>Minério de ferro recebido por coleta: 1 unidade.</p>
-                      <p>Experiência recebida: 1,25 XP.</p>
-                      <p>Tempo de atividade: 40 minutos.</p>
-                      <p>Consumo de fadiga: 30 pontos.</p>
-                      <button
-                        onClick={coletarMinerio}
-                        disabled={ocupado}
-                        style={{
-                          ...estiloBotao,
-                          background: ocupado ? '#51452e' : '#806039',
-                          opacity: ocupado ? 0.6 : 1,
-                          cursor: ocupado ? 'not-allowed' : 'pointer'
-                        }}
-                      >
-                        {ocupado ? 'Atividade em andamento' : '⛏️ Coletar minério de ferro'}
-                      </button>
-                      {mensagemColeta && <p style={{ marginTop: '15px' }}>{mensagemColeta}</p>}
-                    </div>
-                  )}
                 </>
         )
       }}
     />
+    </>
   );
 }
 
