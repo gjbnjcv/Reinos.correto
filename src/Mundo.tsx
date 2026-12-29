@@ -348,8 +348,8 @@ const REINOS_DIVIDIDOS = [
     estados: [
       { nome: "Ducado Kaldor", angulo: 0 },
       { nome: "Ducado Valnaheim", angulo: -90 },
-      { nome: "Ducado Skjoldheim", angulo: 180 },
-      { nome: "Margrave de Skadi", angulo: 90 },
+      { nome: "Ducado Skjoldheim", angulo: 180, parte: 1.5 },
+      { nome: "Margrave de Skadi", angulo: 90, parte: 0.65 },
     ],
   },
 ];
@@ -758,8 +758,8 @@ export const MundoReinos: React.FC<Props> = ({
   const [inclinacao, setInclinacao] = useState(90);
   // GLOBO: offset.x é a longitude e offset.y a latitude que estão no centro da tela
   const rad = Math.PI / 180;
-  const RAIO = 320;
-  const GRAUS = 0.075; // graus por unidade do mapa
+  const RAIO = 480; // globo maior: as terras ocupam menos da esfera e entortam menos
+  const GRAUS = 0.05; // graus por unidade do mapa
   const TERRITORIO = 1.12 * 1.2; // tamanho das terras (20% maior que o anterior)
   function projetar(mx: number, my: number): [number, number, number] {
     const x = 500 + (mx - 500) * TERRITORIO;
@@ -769,8 +769,25 @@ export const MundoReinos: React.FC<Props> = ({
       const uy = (y - 350 + offset.y / GRAUS) * 0.42;
       return [500 + ux, 350 + uy * Math.sin(inclinacao * rad), 1];
     }
-    const lon = ((x - 500) * GRAUS - offset.x) * rad;
-    const lat = Math.max(-90, Math.min(90, (350 - y) * GRAUS)) * rad;
+    let lon = ((x - 500) * GRAUS - offset.x) * rad;
+    let lat = Math.max(-90, Math.min(90, (350 - y) * GRAUS)) * rad;
+    // Astral é "colado" na esfera a partir do próprio centro, para não se deformar
+    // perto do polo: as distâncias e direções em volta do centro ficam como no mapa reto
+    const { x: cx, y: cy, rx, ry } = SEGUNDO_CONTINENTE;
+    if (((mx - cx) / (rx * 1.28)) ** 2 + ((my - cy) / (ry * 1.28)) ** 2 < 1) {
+      const lon0 = (500 + (cx - 500) * TERRITORIO - 500) * GRAUS * rad;
+      const lat0c = (350 - (350 + (cy - 350) * TERRITORIO)) * GRAUS * rad;
+      const leste = (mx - cx) * TERRITORIO * GRAUS * rad;
+      const norte = (cy - my) * TERRITORIO * GRAUS * rad;
+      // o asin compensa o encurtamento da esfera: de frente, o desenho é igual ao do mapa reto
+      const arco = Math.asin(Math.min(0.999, Math.hypot(leste, norte)));
+      const rumo = Math.atan2(leste, norte);
+      lat = Math.asin(Math.sin(lat0c) * Math.cos(arco) + Math.cos(lat0c) * Math.sin(arco) * Math.cos(rumo));
+      lon = lon0 - offset.x * rad + Math.atan2(
+        Math.sin(rumo) * Math.sin(arco) * Math.cos(lat0c),
+        Math.cos(arco) - Math.sin(lat0c) * Math.sin(lat)
+      );
+    }
     // inclinar = olhar o globo de um ponto mais ao sul
     const lat0 = (offset.y - (90 - inclinacao)) * rad;
     let px = Math.cos(lat) * Math.sin(lon);
@@ -944,7 +961,7 @@ export const MundoReinos: React.FC<Props> = ({
       {/* ÂNGULO E MAR */}
       <div
         style={{
-          position: 'absolute', right: 12, top: 144, zIndex: 25, width: 160, padding: 10,
+          position: 'absolute', right: 12, top: 188, zIndex: 25, width: 160, padding: 10,
           background: 'rgba(59, 35, 19, 0.92)', border: '1px solid #D4AF6A', borderRadius: 8,
           color: '#F3DFB6', fontFamily: 'Georgia, serif', fontSize: 13,
         }}
@@ -993,7 +1010,7 @@ export const MundoReinos: React.FC<Props> = ({
       </svg>
 
       {/* BOTÕES DE ZOOM */}
-      <div style={{ position: 'absolute', right: 12, top: 96, zIndex: 25, display: 'flex', gap: 6 }}>
+      <div style={{ position: 'absolute', right: 12, top: 140, zIndex: 25, display: 'flex', gap: 6 }}>
         <button type="button" style={{ background: '#3B2313', color: '#F3DFB6', border: '1px solid #D4AF6A', borderRadius: 6, minWidth: 40, height: 40, fontSize: 20, cursor: 'pointer' }} onClick={() => changeZoom(0.25)} aria-label="Aumentar zoom">＋</button>
         <button type="button" style={{ background: '#3B2313', color: '#F3DFB6', border: '1px solid #D4AF6A', borderRadius: 6, minWidth: 40, height: 40, fontSize: 20, cursor: 'pointer' }} onClick={() => changeZoom(-0.25)} aria-label="Diminuir zoom">－</button>
         <button
@@ -1107,9 +1124,9 @@ export const MundoReinos: React.FC<Props> = ({
             </radialGradient>
             {formato === "globo" ? (
               <>
-                <circle cx="500" cy="350" r="327" fill="#8FC3C6" opacity="0.25" />
-                <circle cx="500" cy="350" r="320" fill="#2F6079" stroke="#8FB9C6" />
-                <circle cx="500" cy="350" r="320" fill="url(#ondas)" />
+                <circle cx="500" cy="350" r={RAIO + 7} fill="#8FC3C6" opacity="0.25" />
+                <circle cx="500" cy="350" r={RAIO} fill="#2F6079" stroke="#8FB9C6" />
+                <circle cx="500" cy="350" r={RAIO} fill="url(#ondas)" />
               </>
             ) : (
               true && (
@@ -1226,15 +1243,15 @@ export const MundoReinos: React.FC<Props> = ({
                         )}
                         <image
                           href={t.regional ? imagemCapital : t.nome.startsWith("Margrave") ? imagemMargraviado : imagemCapitalDucado}
-                          x={t.regional ? -30 : t.nome.startsWith("Margrave") ? -23 : -19}
-                          y={t.nome === "Capital Thoria" ? -75 : t.regional ? -54 : -33}
-                          width={t.regional ? 60 : t.nome.startsWith("Margrave") ? 46 : 38}
-                          height={t.regional ? 68 : 43}
+                          x={t.regional ? -38 : t.nome.startsWith("Margrave") ? -20 : -24}
+                          y={t.nome === "Capital Thoria" ? -89 : t.regional ? -43 : t.nome.startsWith("Margrave") ? -17 : -27}
+                          width={t.regional ? 76 : t.nome.startsWith("Margrave") ? 40 : 48}
+                          height={t.regional ? 86 : t.nome.startsWith("Margrave") ? 34 : 54}
                           style={{ cursor: "pointer" }}
                           onClick={() => selectDucado(t.nome, reino)}
                         />
                         <text
-                          y={t.nome === "Capital Thoria" ? 42 : t.regional ? 26 : 22}
+                          y={t.nome === "Capital Thoria" ? 42 : t.regional ? 52 : t.nome.startsWith("Margrave") ? 26 : 38}
                           textAnchor="middle"
                           fontSize="12"
                           fontWeight="bold"
@@ -1245,7 +1262,16 @@ export const MundoReinos: React.FC<Props> = ({
                           paintOrder="stroke"
                           style={{ pointerEvents: "none" }}
                         >
-                          {t.regional ? t.nome.replace("Capital ", "") : t.nome}
+                          {t.regional ? (
+                            t.nome.replace("Capital ", "")
+                          ) : t.nome.startsWith("Margrave ") ? (
+                            <>
+                              <tspan x="0">Margrave</tspan>
+                              <tspan x="0" dy="13">{t.nome.replace("Margrave ", "")}</tspan>
+                            </>
+                          ) : (
+                            t.nome
+                          )}
                         </text>
                       </g>
                     ))
@@ -1412,10 +1438,10 @@ export const MundoReinos: React.FC<Props> = ({
                       <image
                         href={ducado.nome.startsWith("Margrave") ? imagemMargraviado : imagemCapitalDucado}
                         transform={T(ducado.x, ducado.y)}
-                        x={-19}
-                        y={-33}
-                        width={38}
-                        height={43}
+                        x={ducado.nome.startsWith("Margrave") ? -20 : -24}
+                        y={ducado.nome.startsWith("Margrave") ? -17 : -27}
+                        width={ducado.nome.startsWith("Margrave") ? 40 : 48}
+                        height={ducado.nome.startsWith("Margrave") ? 34 : 54}
                         style={{ cursor: "pointer" }}
                         onClick={() => selectDucado(ducado.nome, reg.nome)}
                       />
@@ -1507,10 +1533,10 @@ export const MundoReinos: React.FC<Props> = ({
                   <image
                     href={imagemCapital}
                     transform={T(CAPITAIS[reg.id].x, CAPITAIS[reg.id].y)}
-                    x={-31}
-                    y={-56}
-                    width={62}
-                    height={70}
+                    x={-38}
+                    y={-43}
+                    width={76}
+                    height={86}
                   />
                 </g>
               ))}
@@ -1521,7 +1547,7 @@ export const MundoReinos: React.FC<Props> = ({
                   {DUCADOS[reg.id].map((ducado) => (
                     <g key={ducado.nome}>
                       <text
-                        y={22}
+                        y={38}
                         transform={T(ducado.x, ducado.y)}
                         textAnchor="middle"
                         fontSize="12"

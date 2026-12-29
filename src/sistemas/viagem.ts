@@ -96,7 +96,12 @@ export function CalculadoraDeDistancia({ lugares, atual }: { lugares: Lugar[]; a
   const km = distanciaKm(atual, lugares[destino]);
   return h(
     "details",
-    { style: { ...caixa, position: "fixed", left: 12, bottom: 244, width: 230, maxHeight: "calc(100vh - 260px)", overflowY: "auto" } },
+    {
+      style: {
+        ...caixa, right: 12, top: 96, zIndex: 30, width: 160, maxHeight: "calc(100% - 110px)", overflowY: "auto",
+        background: "rgba(59, 35, 19, 0.96)", border: "1px solid #D4AF6A", color: "#F3DFB6", fontFamily: "Georgia, serif",
+      },
+    },
     h("summary", { style: { cursor: "pointer" } }, "Distâncias"),
     h("p", null, `Você está em: ${atual.nome}`),
     h(
