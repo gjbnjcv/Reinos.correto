@@ -181,7 +181,7 @@ function App() {
   const COLETAS: Record<string, DadosDaColeta> = {
     Serraria: { titulo: '🪓 Serraria', foto: imagemSerraria, recurso: 'Madeira', icone: '🪵', imagemRecurso: fotoDoRecurso('tronco'), quantidade: Serraria.MADEIRA_POR_TURNO, xp: Serraria.XP_POR_TURNO, minutos: Serraria.TEMPO_COLETA, fadiga: Serraria.FADIGA_COLETA, ferramenta: 'Machado' },
     Pedreira: { titulo: '⛏️ Pedreira', foto: imagemPedreira, recurso: 'Pedra', icone: '🪨', imagemRecurso: fotoDoRecurso('Pedra'), quantidade: Pedreira.PEDRA_POR_TURNO, xp: Pedreira.XP_POR_TURNO, minutos: Pedreira.TEMPO_COLETA, fadiga: Pedreira.FADIGA_COLETA, ferramenta: 'Picareta' },
-    'Minas de ferro': { titulo: '⛏️ Minas de ferro', foto: imagemMinasdeFerro, recurso: 'Minério de ferro', icone: '⚙️', imagemRecurso: fotoDoRecurso('MinerioDeFerro'), quantidade: Minas.FERRO_POR_TURNO, xp: Minas.XP_POR_TURNO, minutos: Minas.TEMPO_COLETA, fadiga: Minas.FADIGA_COLETA, ferramenta: 'Picareta' },
+    'Minas de ferro': { titulo: '⛏️ Minas de ferro', foto: imagemMinasdeFerro, recurso: 'Minério de ferro', icone: '⚙️', imagemRecurso: fotoDoRecurso('Ferro'), quantidade: Minas.FERRO_POR_TURNO, xp: Minas.XP_POR_TURNO, minutos: Minas.TEMPO_COLETA, fadiga: Minas.FADIGA_COLETA, ferramenta: 'Picareta' },
   };
 
   // faz os turnos em sequência: cada um começa quando o anterior termina
@@ -284,32 +284,22 @@ function App() {
         ),
         Bolsa: (
                 <div style={estiloGrade}>
-                  <div style={estiloCard}>
-                    <img
-                      src={Imagens.tronco}
-                      alt="Madeira"
-                      style={{ width: '42px', height: '42px', objectFit: 'contain' }}
-                    />
-                    <div>
-                      <strong>Madeira</strong>
+                  {([
+                    ['madeira', 'Madeira', 'tronco', '🪵'],
+                    ['pedra', 'Pedra', 'Pedra', '🪨'],
+                    ['minerioDeferro', 'Minério de ferro', 'Ferro', '⛓️'],
+                    ['palha', 'Palha', 'Palha', '🌾'],
+                    ['pregos', 'Pregos', 'Pregos', '📌'],
+                    ['tabuas', 'Tábuas', 'Tabuas', '🟫']
+                  ] as const).map(([item, nome, foto, icone]) => (
+                    <div key={item} style={estiloCard}>
+                      {fotoDoRecurso(foto)
+                        ? <img src={fotoDoRecurso(foto)} alt={nome} style={{ width: '64px', height: '64px', objectFit: 'contain' }} />
+                        : <div style={{ fontSize: '44px', lineHeight: '64px' }}>{icone}</div>}
+                      <div><strong>{nome}</strong></div>
+                      <p>{Number((inventario as unknown as Record<string, number>)[item] ?? 0)}</p>
                     </div>
-                    <p>{inventario.madeira}</p>
-                  </div>
-                  <div style={estiloCard}>
-                    <img
-                      src={Imagens.Pedra}
-                      alt="Pedra"
-                      style={{ width: '42px', height: '42px', objectFit: 'contain' }}
-                    />
-                    <div>
-                      <strong>Pedra</strong>
-                    </div>
-                    <p>{inventario.pedra}</p>
-                  </div>
-              <div style={estiloCard}>
-                <div><strong>Minério de ferro</strong></div>
-                <p>{inventario.minerioDeferro ?? 0}</p>
-              </div>
+                  ))}
                   <div style={estiloCard}>
                     <strong>🎒 Peso</strong>
                     <p>{calcularPesoTotal(inventario).toFixed(2)} / 15 kg</p>

@@ -1,6 +1,9 @@
 import React, { useEffect, useState } from "react";
 import { ITENS, PESO_MAXIMO, listar, anunciar, comprar, cancelar, type Anuncio } from "./sistemas/mercado";
 import { calcularPesoTotal } from "./sistemas/Inventário";
+import { Imagens } from "./sistemas/Imagens";
+
+const FOTOS: Record<string, string> = { madeira: Imagens.tronco, pedra: Imagens.Pedra, minerioDeferro: Imagens.Ferro };
 
 type Props = {
   capital: string;
@@ -89,7 +92,8 @@ export default function Mercado({ capital, estoque, cobres, retirar, receber, at
       {lista.length === 0 && <p>{aba === "comprar" ? "Nenhuma oferta nesta capital." : "Você não tem anúncios aqui."}</p>}
       {lista.map((a) => (
         <div key={a.id} style={linha}>
-          <span>
+          {FOTOS[a.item] && <img src={FOTOS[a.item]} alt="" style={{ width: 42, height: 42, objectFit: "contain" }} />}
+          <span style={{ flex: 1 }}>
             <strong>{ITENS[a.item]}</strong> × {a.quantidade} · {a.preco} cobres cada
             {!a.meu && <small style={{ display: "block" }}>Vendedor: {a.nome ?? "desconhecido"}</small>}
           </span>
