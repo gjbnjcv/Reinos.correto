@@ -6,6 +6,7 @@ import imagemBolsa from './assets/Bolsa.png';
 import imagemBauPequeno from './assets/BauPequeno.png';
 import imagemBauSoberano from './assets/BauSoberano.png';
 import imagemCapitalDucado from './assets/CapitalDucado.png';
+import imagemMargraviado from './assets/Margraviado.png';
 import imagemGrama from './assets/Grama.jpg';
 import imagemTerra from './assets/Terra.jpg';
 import imagemCanteiro from './assets/Canteiro.webp';
@@ -549,7 +550,11 @@ const COLETA_DE_ASTRAL: Record<string, string> = {
   Lunaris: "Pedreira", Hantero: "Minas de ferro", "Maltório": "Serraria",
 };
 const LOCAIS_DE_COLETA = [
-  ...COLETA_DE_MIR.map(([reino, local]) => ({ local, x: CAPITAIS[reino].x + 75, y: CAPITAIS[reino].y + 45 })),
+  ...COLETA_DE_MIR.map(([reino, local]) => {
+    // em Tyros fica a oeste da capital, para não cair na água
+    const [dx, dy] = reino === "tyros" ? [-92, 15] : [75, 45];
+    return { local, x: CAPITAIS[reino].x + dx, y: CAPITAIS[reino].y + dy };
+  }),
   ...ASTRAL.paises.map(({ nome, x, y }) => ({
     local: COLETA_DE_ASTRAL[nome.split(" de ").pop()!],
     x,
@@ -1219,20 +1224,17 @@ export const MundoReinos: React.FC<Props> = ({
                             <ellipse cx="0" cy="-11" rx="24" ry="6" fill="#6F8A45" stroke="#2B2723" strokeWidth="1" />
                           </g>
                         )}
-                        {/* os margraviados ficam sem castelo */}
-                        {!t.nome.startsWith("Margrave") && (
-                          <image
-                            href={t.regional ? imagemCapital : imagemCapitalDucado}
-                            x={t.regional ? -23 : -16}
-                            y={t.nome === "Capital Thoria" ? -59 : t.regional ? -38 : -26}
-                            width={t.regional ? 46 : 32}
-                            height={t.regional ? 52 : 36}
-                            style={{ cursor: "pointer" }}
-                            onClick={() => selectDucado(t.nome, reino)}
-                          />
-                        )}
+                        <image
+                          href={t.regional ? imagemCapital : t.nome.startsWith("Margrave") ? imagemMargraviado : imagemCapitalDucado}
+                          x={t.regional ? -30 : t.nome.startsWith("Margrave") ? -23 : -19}
+                          y={t.nome === "Capital Thoria" ? -75 : t.regional ? -54 : -33}
+                          width={t.regional ? 60 : t.nome.startsWith("Margrave") ? 46 : 38}
+                          height={t.regional ? 68 : 43}
+                          style={{ cursor: "pointer" }}
+                          onClick={() => selectDucado(t.nome, reino)}
+                        />
                         <text
-                          y={t.nome === "Capital Thoria" ? 42 : t.regional ? 26 : t.nome.startsWith("Margrave") ? 4 : 22}
+                          y={t.nome === "Capital Thoria" ? 42 : t.regional ? 26 : 22}
                           textAnchor="middle"
                           fontSize="12"
                           fontWeight="bold"
@@ -1271,7 +1273,7 @@ export const MundoReinos: React.FC<Props> = ({
 
             {/* Nomes dos continentes */}
             {zoom < 3 && [
-              { nome: "Continente Mir", x: 500, y: 700 },
+              { nome: "Continente Mir", x: 480, y: detalhes ? 40 : 350 },
               { nome: SEGUNDO_CONTINENTE.nome, x: SEGUNDO_CONTINENTE.x, y: detalhes ? SEGUNDO_CONTINENTE.y - 330 : SEGUNDO_CONTINENTE.y },
             ].map((c) => (
               <text
@@ -1408,12 +1410,12 @@ export const MundoReinos: React.FC<Props> = ({
                     {[...DUCADOS[reg.id]].sort((a, b) => fundo(a.x, a.y) - fundo(b.x, b.y)).map((ducado) => (
                       <g key={ducado.nome}>
                       <image
-                        href={imagemCapitalDucado}
+                        href={ducado.nome.startsWith("Margrave") ? imagemMargraviado : imagemCapitalDucado}
                         transform={T(ducado.x, ducado.y)}
-                        x={-16}
-                        y={-26}
-                        width={32}
-                        height={36}
+                        x={-19}
+                        y={-33}
+                        width={38}
+                        height={43}
                         style={{ cursor: "pointer" }}
                         onClick={() => selectDucado(ducado.nome, reg.nome)}
                       />
@@ -1505,10 +1507,10 @@ export const MundoReinos: React.FC<Props> = ({
                   <image
                     href={imagemCapital}
                     transform={T(CAPITAIS[reg.id].x, CAPITAIS[reg.id].y)}
-                    x={-24}
-                    y={-40}
-                    width={48}
-                    height={54}
+                    x={-31}
+                    y={-56}
+                    width={62}
+                    height={70}
                   />
                 </g>
               ))}

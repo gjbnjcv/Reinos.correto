@@ -24,7 +24,7 @@ export function RelogioDoJogo() {
     "div",
     {
       style: {
-        position: "absolute", left: "50%", bottom: 12, transform: "translateX(-50%)", zIndex: 15,
+        position: "fixed", left: 12, bottom: 204, zIndex: 20,
         padding: "6px 12px", borderRadius: 8, background: "#182738EE", border: "1px solid #8A7A5C",
         fontSize: 13, whiteSpace: "nowrap", pointerEvents: "none",
       },
