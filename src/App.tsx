@@ -255,6 +255,12 @@ function App() {
   return (
     <MundoReinos
       estoque={inventario}
+      onReceber={(item, quantidade) =>
+        setInventario((atual) => {
+          const tem = Number((atual as unknown as Record<string, number>)[item] ?? 0);
+          return { ...atual, [item]: tem + quantidade } as Inventario;
+        })
+      }
       onDoar={(item, quantidade) =>
         setInventario((atual) => {
           const tem = atual[item] ?? 0;

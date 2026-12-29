@@ -43,6 +43,7 @@ export function useSaldo() {
 
   return {
     ...saldo,
+    atualizar: () => chamar("meu_saldo"),
     erro,
     cambiar: (dobroes: number, paraRubius: boolean) => umaDeCada("trocar", { dobroes, para_rubius: paraRubius }),
     comprarTeste: (pacote: number) => umaDeCada("comprar_teste", { pacote }),

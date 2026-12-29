@@ -25,6 +25,7 @@ import { PONTES, margens } from './Pontes';
 import { SEGUNDO_CONTINENTE, REINOS_DO_SEGUNDO, MALTORIO, PONTA_NORTE, AVANCOS, entortarDivisa } from './SegundoContinente';
 import { TERCEIRO_CONTINENTE } from './TerceiroContinente';
 import { useSaldo } from './saldo';
+import Mercado from './Mercado';
 import { useViagem, mesmoLugar, OpcoesDeViagem, PainelDeColeta, CalculadoraDeDistancia, MarcadorDoViajante, type Lugar } from './sistemas/viagem';
 import { RelogioDoJogo } from './sistemas/tempo';
 
@@ -574,6 +575,7 @@ type Props = {
   atividade?: string;
   aoAbrirPainel?: () => void;
   onColetar?: (local: string) => void;
+  onReceber?: (item: string, quantidade: number) => void; // põe no inventário
   onSelectRegiao?: (regiao: RegiaoInfo) => void;
   regiaoSelecionadaId?: string;
 };
@@ -678,7 +680,7 @@ function usarSalvo<V>(chave: string, inicial: V) {
 }
 
 // Construções que já começam prontas
-const NIVEL_INICIAL: Partial<Record<string, number>> = { Macieira: 1 };
+const NIVEL_INICIAL: Partial<Record<string, number>> = { Mercado: 1, /* aberto para teste */ Macieira: 1 };
 
 const CONSTRUCOES_DA_CAPITAL: [string, string][] = [
   ["Prefeitura", "Administração da cidade."],
@@ -701,6 +703,7 @@ export const MundoReinos: React.FC<Props> = ({
   atividade,
   aoAbrirPainel,
   onColetar,
+  onReceber,
 }) => {
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [zoom, setZoom] = useState(1);
@@ -714,7 +717,7 @@ export const MundoReinos: React.FC<Props> = ({
   // nível de cada construção, por capital. Ex.: niveis["Capital de Koraxia|Mercado"]
   const [niveis, setNiveis] = usarSalvo<Record<string, number>>("reinos_niveis_v2", {});
   const [doado, setDoado] = usarSalvo<Record<string, number>>("reinos_doado_v2", {});
-  const { cobres, rubius, erro: erroSaldo, cambiar, comprarTeste, pagarDoacao } = useSaldo();
+  const { cobres, rubius, erro: erroSaldo, cambiar, comprarTeste, pagarDoacao, atualizar } = useSaldo();
 
   const [dentro, setDentro] = useState<string | null>(null);
   const noInventario = (mat: Material) =>
@@ -1996,7 +1999,18 @@ export const MundoReinos: React.FC<Props> = ({
           <h2>{dentro}</h2>
           <p style={{ color: "#D4AF6A" }}>{capitalAberta.nome}</p>
           <img src={IMAGENS_NIVEL_1[dentro] ?? imagemCanteiro} alt={dentro} style={{ width: "100%", maxWidth: 420, maxHeight: 300, objectFit: "contain" }} />
-          <p>Interface em preparação.</p>
+          {dentro === "Mercado" && onDoar && onReceber ? (
+            <Mercado
+              capital={capitalAberta.nome}
+              estoque={(estoque ?? {}) as Record<string, unknown>}
+              cobres={cobres}
+              retirar={onDoar}
+              receber={onReceber}
+              atualizarSaldo={atualizar}
+            />
+          ) : (
+            <p>Interface em preparação.</p>
+          )}
           <button
             type="button"
             onClick={() => setDentro(null)}
