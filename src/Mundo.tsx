@@ -772,7 +772,7 @@ export const MundoReinos: React.FC<Props> = ({
   const rad = Math.PI / 180;
   const RAIO = 320;
   const GRAUS = 0.075; // graus por unidade do mapa
-  const TERRITORIO = 1.12; // tamanho das terras
+  const TERRITORIO = 1.12 * 1.2; // tamanho das terras (20% maior que o anterior)
   function projetar(mx: number, my: number): [number, number, number] {
     const x = 500 + (mx - 500) * TERRITORIO;
     const y = 350 + (my - 350) * TERRITORIO;
@@ -1564,12 +1564,12 @@ export const MundoReinos: React.FC<Props> = ({
                     strokeWidth="2"
                   />
                   <image
-                   href={imagemCapital}
+                    href={imagemCapital}
                     transform={T(CAPITAIS[reg.id].x, CAPITAIS[reg.id].y)}
-                    x={-34}
-                    y={-60}
-                    width={68}
-                    height={74}
+                    x={-24}
+                    y={-40}
+                    width={48}
+                    height={54}
                   />
                 </g>
               ))}
