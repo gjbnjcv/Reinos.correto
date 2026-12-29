@@ -556,7 +556,7 @@ const LOCAIS_DE_COLETA = [
     y: y + 50, // abaixo do nome do reino
   })),
 ].map((j) => {
-  const [x, y] = afastar(j.x, j.y, 70);
+  const [x, y] = afastar(j.x, j.y, 90); // a área maior não encosta nos castelos
   return { local: j.local, x, y };
 });
 const MATAS = LOCAIS_DE_COLETA.filter((j) => j.local === "Serraria").map((j): [number, number] => [j.x, j.y]);

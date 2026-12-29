@@ -7,11 +7,6 @@ function contorno(raio: number, semente: number, achatar = 0.72) {
   });
   return `M${pontos.join("L")}Z`;
 }
-// posição espalhada e sempre igual para o item i
-const espalhar = (i: number, raio: number): [number, number] => {
-  const r = raio * Math.sqrt((i + 0.5) / 30);
-  return [r * Math.cos(i * 2.4), r * 0.7 * Math.sin(i * 2.4)];
-};
 const pedra = (x: number, y: number, t: number, claro: string, escuro: string) => (
   <g key={`${x}-${y}`} transform={`translate(${x} ${y}) scale(${t})`}>
     <ellipse cx="1" cy="3" rx="6" ry="2" fill="#000" opacity="0.3" />
@@ -31,37 +26,30 @@ export default function ArteDaColeta({ tipo, semente }: { tipo: string; semente:
   const floresta = tipo === "Serraria";
   const ferro = tipo === "Minas de ferro";
   const chao = floresta ? ["#4F6B35", "#3A5229"] : ferro ? ["#8A6248", "#6A4735"] : ["#A49C89", "#8A8271"];
+  // área clicável em volta do desenho, que fica no centro
+  const area = <path d={contorno(60, semente)} fill={chao[0]} fillOpacity="0.28" stroke="#E8DCB5" strokeOpacity="0.7" strokeWidth="0.9" strokeDasharray="4 4" />;
+  if (floresta)
+    return (
+      <g>
+        {area}
+        <path d="M-38 4 Q-36 -20 -14 -22 Q2 -32 18 -21 Q40 -18 37 4 Q40 22 16 24 Q0 32 -18 23 Q-40 22 -38 4 Z" fill="#3F5C2E" fillOpacity="0.55" />
+        <ellipse cx="4" cy="14" rx="30" ry="10" fill="#14210F" fillOpacity="0.3" />
+        {[[-14, -18], [4, -20], [19, -13], [-26, -6], [-6, -8], [11, -5], [28, 0], [-18, 6], [2, 7]].map(([dx, dy], i) => (
+          <use key={i} href={i % 3 === 0 ? "#carvalho" : "#pinheiro"} transform={`translate(${dx} ${dy}) scale(${0.85 + (i % 3) * 0.12})`} />
+        ))}
+        {/* clareira do lenhador: toco e toras cortadas */}
+        <ellipse cx="14" cy="18" rx="13" ry="6" fill="#8C7A4B" />
+        <path d="M6 17 h11 M8 21 h11" stroke="#5A3A1E" strokeWidth="3.6" strokeLinecap="round" />
+        <circle cx="17" cy="17" r="1.8" fill="#D9B47A" />
+        <circle cx="19" cy="21" r="1.8" fill="#D9B47A" />
+      </g>
+    );
+
   return (
     <g>
+      {area}
       <path d={contorno(40, semente)} fill={chao[0]} fillOpacity="0.55" />
       <path d={contorno(34, semente + 1)} fill={chao[1]} stroke="#E8DCB5" strokeWidth="0.8" strokeDasharray="3 3" />
-      {floresta ? (
-        <>
-          {Array.from({ length: 30 }, (_, i) => espalhar(i, 33))
-            .sort((a, b) => a[1] - b[1])
-            .map(([x, y], i) => (
-              <g key={i} transform={`translate(${x} ${y}) scale(${0.75 + (i % 4) * 0.12})`}>
-                <ellipse cx="3" cy="5" rx="6" ry="2.5" fill="#000" opacity="0.35" />
-                {i % 3 === 0 ? (
-                  <>
-                    <path d="M0 -12 L6 3 H-6 Z" fill="#24421F" />
-                    <path d="M0 -12 L-6 3 H0 Z" fill="#3D6130" />
-                  </>
-                ) : (
-                  <>
-                    <circle cy="-2" r="6" fill="#2F4F24" />
-                    <circle cx="-1.5" cy="-3.5" r="4" fill="#4C7033" />
-                    <circle cx="-2.5" cy="-4.5" r="1.8" fill="#6E8F45" />
-                  </>
-                )}
-              </g>
-            ))}
-          <ellipse cy="12" rx="14" ry="6" fill="#8C7A4B" />
-          <path d="M-9 11 h12 M-7 15 h12" stroke="#5A3A1E" strokeWidth="3.6" strokeLinecap="round" />
-          <circle cx="4" cy="11" r="1.8" fill="#D9B47A" />
-          <circle cx="6" cy="15" r="1.8" fill="#D9B47A" />
-        </>
-      ) : (
         <>
           {/* cava em degraus, mais escura no fundo */}
           <path d={contorno(26, semente + 2)} fill={ferro ? "#5C3D2E" : "#BDB6A2"} />
@@ -79,7 +67,6 @@ export default function ArteDaColeta({ tipo, semente }: { tipo: string; semente:
                 <path key={x} d={`M${x} ${y}h7v5h-7z M${x} ${y}l3-3h7l-3 3z`} fill="#D8D3C3" stroke="#6E685A" strokeWidth="0.6" />
               ))}
         </>
-      )}
     </g>
   );
 }
