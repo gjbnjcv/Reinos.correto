@@ -59,7 +59,6 @@ export default function ColetaTela({ dados, fotoFerramenta, temFerramenta, fadig
               </div>
             ))}
           </div>
-          <p style={{ marginBottom: 0 }}>Sua fadiga: {fadigaAtual} → {fadigaAtual - dados.fadiga * turnos}</p>
         </div>
 
         <button type="button" disabled={ocupado || turnos === 0} onClick={() => iniciar(turnos)}

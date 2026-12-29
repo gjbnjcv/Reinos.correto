@@ -3,7 +3,7 @@ import { ITENS, PESO_MAXIMO, listar, anunciar, comprar, cancelar, type Anuncio }
 import { calcularPesoTotal } from "./sistemas/Inventário";
 import { Imagens } from "./sistemas/Imagens";
 
-const FOTOS: Record<string, string> = { madeira: Imagens.tronco, pedra: Imagens.Pedra, minerioDeferro: Imagens.Ferro };
+const FOTOS: Record<string, string> = { madeira: Imagens.tronco, pedra: Imagens.Pedra, minerioDeferro: Imagens.Ferro, pregos: Imagens.Pregos, tabuas: Imagens.Tabuas };
 
 type Props = {
   capital: string;

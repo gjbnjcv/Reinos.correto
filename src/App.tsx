@@ -297,10 +297,14 @@ function App() {
                     ['palha', 'Palha', 'Palha', '🌾'],
                     ['pregos', 'Pregos', 'Pregos', '📌'],
                     ['tabuas', 'Tábuas', 'Tabuas', '🟫'],
+                    ['repolho', 'Repolho', 'Repolho', '🥬'],
                     ['picareta', 'Picareta', 'Picareta', '⛏️'],
                     ['machado', 'Machado', 'Machado', '🪓'],
                     ['bolsaPequena', 'Bolsa pequena', 'BolsaPequena', '👝']
-                  ] as const).map(([item, nome, foto, icone]) => (
+                  ] as const)
+                    // só aparece o que o jogador tem
+                    .filter(([item]) => Number(inventario[item] ?? 0) > 0)
+                    .map(([item, nome, foto, icone]) => (
                     <div key={item} style={estiloCard}>
                       {fotoDoRecurso(foto)
                         ? <img src={fotoDoRecurso(foto)} alt={nome} style={{ width: '64px', height: '64px', objectFit: 'contain' }} />
