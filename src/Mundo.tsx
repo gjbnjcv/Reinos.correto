@@ -265,7 +265,17 @@ function costa(c: {
   return "M " + curvos.map((p) => p.join(",")).join(" L ") + " Z";
 }
 
-const OUTROS_CONTINENTES = [SEGUNDO_CONTINENTE, TERCEIRO_CONTINENTE].map((c) => ({ ...c, d: costa(c) }));
+// Norte do Astral: litoral arredondado e recortado, no lugar do corte reto
+function litoralNorteDoAstral([x, y]: [number, number]): [number, number] {
+  const limite = -430;
+  if (y >= limite) return [x, y];
+  const excesso = limite - y;
+  const forca = Math.min(1, excesso / 45); // entra aos poucos, sem degrau
+  const recorte = 18 * Math.sin(x / 47) + 9 * Math.sin(x / 19 + 1) + 4 * Math.sin(x / 8);
+  return [x, limite - 120 * Math.tanh(excesso / 150) + recorte * forca];
+}
+
+const OUTROS_CONTINENTES = [{ ...SEGUNDO_CONTINENTE, ajustarLitoral: litoralNorteDoAstral }, TERCEIRO_CONTINENTE].map((c) => ({ ...c, d: costa(c) }));
 
 const PONTES_DESENHADAS = PONTES.map((ponte) => {
   const [a, b] = margens(ponte);
@@ -778,7 +788,9 @@ export const MundoReinos: React.FC<Props> = ({
       const lon0 = (500 + (cx - 500) * TERRITORIO - 500) * GRAUS * rad;
       const lat0c = (350 - (350 + (cy - 350) * TERRITORIO)) * GRAUS * rad;
       const leste = (mx - cx) * TERRITORIO * GRAUS * rad;
-      const norte = (cy - my) * TERRITORIO * GRAUS * rad;
+      // o extremo norte é comprimido: perto do polo os meridianos se juntam e formam um bico
+      const alto = (cy - my) * TERRITORIO * GRAUS * rad;
+      const norte = alto > 0.22 ? 0.22 + 0.2 * Math.tanh((alto - 0.22) / 0.2) : alto;
       // o asin compensa o encurtamento da esfera: de frente, o desenho é igual ao do mapa reto
       const arco = Math.asin(Math.min(0.999, Math.hypot(leste, norte)));
       const rumo = Math.atan2(leste, norte);
