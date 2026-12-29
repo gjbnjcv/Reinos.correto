@@ -1,5 +1,6 @@
 // Tudo sobre viagem: escala, velocidades, tempos, localização do boneco e painéis.
 import { createElement as h, useState, type CSSProperties } from "react";
+import imagemViajante from "../assets/Viajante.webp";
 
 export const KM_POR_UNIDADE = 1; // 1 unidade do mapa = 1 km
 export const VIAGENS = [["A pé", 10], ["Carroça", 7.5], ["Cavalo", 30]] as const; // km/h
@@ -77,6 +78,16 @@ export function PainelDeColeta(props: {
     h(OpcoesDeViagem, { atual, destino: area, viajar }),
     mesmoLugar(atual, area) && h("button", { type: "button", style: botao, onClick: coletar }, "Coletar"),
     h("button", { type: "button", style: botao, onClick: fechar }, "Fechar")
+  );
+}
+
+// Boneco no mapa: os pés ficam ao lado do castelo, sem atrapalhar o clique
+export function MarcadorDoViajante({ transform }: { transform: string }) {
+  return h(
+    "g",
+    { transform, style: { pointerEvents: "none" } },
+    h("ellipse", { cx: 22, cy: 8, rx: 13, ry: 4, fill: "#000", opacity: 0.35 }),
+    h("image", { href: imagemViajante, x: 0, y: -48, width: 44, height: 58 })
   );
 }
 

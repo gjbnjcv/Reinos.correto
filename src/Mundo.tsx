@@ -25,7 +25,8 @@ import { PONTES, margens } from './Pontes';
 import { SEGUNDO_CONTINENTE, REINOS_DO_SEGUNDO, MALTORIO, PONTA_NORTE, AVANCOS, entortarDivisa } from './SegundoContinente';
 import { TERCEIRO_CONTINENTE } from './TerceiroContinente';
 import { useSaldo } from './saldo';
-import { useViagem, mesmoLugar, OpcoesDeViagem, PainelDeColeta, CalculadoraDeDistancia, type Lugar } from './sistemas/viagem';
+import { useViagem, mesmoLugar, OpcoesDeViagem, PainelDeColeta, CalculadoraDeDistancia, MarcadorDoViajante, type Lugar } from './sistemas/viagem';
+import { RelogioDoJogo } from './sistemas/tempo';
 
 export interface RegiaoInfo {
   id: string;
@@ -1544,6 +1545,9 @@ export const MundoReinos: React.FC<Props> = ({
               ))}
 
               {/* Área reservada para os feudos, a integrar quando houver dados dos jogadores */}
+
+              {/* Boneco de viagem, no lugar onde o jogador está */}
+              <MarcadorDoViajante transform={T(local.x, local.y)} />
             </g>
 
             <path d={G(CONTORNO_EXTERNO)} fill="none" stroke="#1E1B18" strokeWidth="2.2" strokeLinejoin="round" />
@@ -1554,6 +1558,7 @@ export const MundoReinos: React.FC<Props> = ({
         </svg>
       </div>
 
+      <RelogioDoJogo />
       <CalculadoraDeDistancia lugares={LUGARES} atual={local} />
       {areaDeColeta && (
         <PainelDeColeta
