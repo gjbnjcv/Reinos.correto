@@ -49,17 +49,18 @@ function App() {
   });
   const [inventario, setInventario] = React.useState<Inventario>(() => {
     const salvo: Inventario = { ...carregarDados('reinos_inventario', inventarioInicial) };
-    // limpa uma única vez os itens que tinham sido entregues só para registro
+    // milho, bolo, roda, regador e pá só estão registrados: tira, uma única vez, a unidade entregue antes
     try {
-      if (!localStorage.getItem('reinos_limpeza_itens')) {
-        ['picareta', 'machado', 'bolsaPequena', 'milho', 'boloCenoura', 'roda', 'regador', 'pa'].forEach((id) => delete salvo[id]);
-        localStorage.setItem('reinos_limpeza_itens', '1');
+      if (!localStorage.getItem('reinos_limpeza_registro')) {
+        ['milho', 'boloCenoura', 'roda', 'regador', 'pa'].forEach((id) => delete salvo[id]);
+        localStorage.setItem('reinos_limpeza_registro', '1');
         localStorage.setItem('reinos_inventario', JSON.stringify(salvo));
       }
     } catch {
       // sem armazenamento não há o que limpar
     }
-    return salvo;
+    // ferramentas e bolsa: se já existirem no inventário salvo, vale o que está salvo
+    return { picareta: 1, machado: 1, bolsaPequena: 1, ...salvo };
   });
   const [turnoColeta, setTurnoColeta] = React.useState<Serraria.TurnoColeta | null>(() =>
     carregarDados<Serraria.TurnoColeta | null>('reinos_turno_coleta', null)
