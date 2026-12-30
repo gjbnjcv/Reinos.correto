@@ -749,7 +749,7 @@ export const MundoReinos: React.FC<Props> = ({
   const [avisoLoja, setAvisoLoja] = useState("");
   const [quantosDobroes, setQuantosDobroes] = useState(1);
   const [canteiro, setCanteiro] = useState<string | null>(null);
-  const { local, viajar } = useViagem(LUGARES, "Capital Thoria");
+  const { local, viajar, cancelar, restante } = useViagem(LUGARES, "Capital Thoria");
   // ao viajar, fecha a coleta do lugar anterior
   const localAnterior = useRef(`${local.x},${local.y}`);
   useEffect(() => {
@@ -1572,7 +1572,7 @@ export const MundoReinos: React.FC<Props> = ({
               {/* Área reservada para os feudos, a integrar quando houver dados dos jogadores */}
 
               {/* Boneco de viagem, no lugar onde o jogador está */}
-              <MarcadorDoViajante transform={T(local.x, local.y)} />
+              <MarcadorDoViajante transform={T(local.x, local.y)} resta={restante} />
             </g>
 
             <path d={G(CONTORNO_EXTERNO)} fill="none" stroke="#1E1B18" strokeWidth="2.2" strokeLinejoin="round" />
@@ -1584,6 +1584,12 @@ export const MundoReinos: React.FC<Props> = ({
       </div>
 
       <RelogioDoJogo />
+      {restante && (
+        <div role="status" style={{ position: 'fixed', left: '50%', bottom: 12, transform: 'translateX(-50%)', zIndex: 25, display: 'flex', gap: 10, alignItems: 'center', whiteSpace: 'nowrap', padding: '8px 12px', borderRadius: 8, background: '#3B2313', border: '1px solid #D4AF6A', color: '#F3DFB6', fontSize: 13 }}>
+          🚶 Viajando: {restante}
+          <button type="button" onClick={cancelar} style={{ background: '#806039', color: '#FFF0CF', border: '1px solid #D6B36A', borderRadius: 6, padding: '4px 10px', cursor: 'pointer' }}>Cancelar</button>
+        </div>
+      )}
       <CalculadoraDeDistancia lugares={LUGARES} atual={local} />
       {areaDeColeta && (
         <PainelDeColeta
