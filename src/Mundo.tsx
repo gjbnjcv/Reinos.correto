@@ -1815,7 +1815,7 @@ export const MundoReinos: React.FC<Props> = ({
         <section
           style={{
             position: 'absolute', top: 56, bottom: 56, left: 86, right: 12,
-            maxWidth: 520, zIndex: 30, overflowY: 'auto', boxSizing: 'border-box',
+            maxWidth: AbaAtiva === 'Bolsa' ? 860 : 520, zIndex: 30, overflowY: 'auto', boxSizing: 'border-box',
             background: 'rgba(45, 26, 14, 0.97)', border: '1px solid #B08A47',
             borderRadius: 10, padding: 14, color: '#F3DFB6', fontFamily: 'Georgia, serif',
           }}
