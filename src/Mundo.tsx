@@ -772,16 +772,29 @@ export const MundoReinos: React.FC<Props> = ({
   const estaNoDestino = !!destino && mesmoLugar(local, destino);
   const [capitalAberta, setCapitalAberta] = useState<{ nome: string; regiao: string } | null>(null);
   const [modo, setModo] = useState<"politico" | "recursos">("politico");
-  const [formato, setFormato] = useState<"globo" | "plano">("globo");
+  const [formato, setFormato] = useState<"globo" | "plano" | "3d">("globo");
+  const [seguir, setSeguir] = useState(true); // no 3D, a câmera acompanha o boneco
   const [inclinacao, setInclinacao] = useState(90);
   // GLOBO: offset.x é a longitude e offset.y a latitude que estão no centro da tela
   const rad = Math.PI / 180;
   const RAIO = 480; // globo maior: as terras ocupam menos da esfera e entortam menos
   const GRAUS = 0.05; // graus por unidade do mapa
   const TERRITORIO = 1.12 * 1.2; // tamanho das terras (20% maior que o anterior)
+  // MODO 3D: câmera baixa, com perspectiva e horizonte (inclinacao = altura da câmera)
+  const FOCO = 400; // menor = perspectiva mais forte
+  const escala3d = 0.42 * zoom;
+  const CENTRO_Y = 400; // o boneco fica um pouco abaixo do meio, para sobrar céu
+  const horizonte = CENTRO_Y - FOCO * Math.tan(inclinacao * rad);
   function projetar(mx: number, my: number): [number, number, number] {
     const x = 500 + (mx - 500) * TERRITORIO;
     const y = 350 + (my - 350) * TERRITORIO;
+    if (formato === "3d") {
+      const u = x - 500 - offset.x / GRAUS;
+      const v = y - 350 + offset.y / GRAUS; // positivo = mais perto de quem olha
+      const distancia = FOCO / escala3d;
+      const perto = distancia / Math.max(distancia * 0.15, distancia - v * Math.cos(inclinacao * rad));
+      return [500 + u * escala3d * perto, CENTRO_Y + v * Math.sin(inclinacao * rad) * escala3d * perto, perto];
+    }
     if (formato === "plano") {
       const ux = (x - 500 - offset.x / GRAUS) * 0.42;
       const uy = (y - 350 + offset.y / GRAUS) * 0.42;
@@ -815,9 +828,26 @@ export const MundoReinos: React.FC<Props> = ({
   // posiciona um objeto em pé, menor perto da borda
   function T(x: number, y: number) {
     const [sx, sy, z] = projetar(x, y);
+    if (formato === "3d") {
+      // muito longe some; muito perto não passa de um tamanho máximo
+      return z > 0.3 ? `translate(${sx} ${sy}) scale(${escala3d * Math.min(1.5, Math.max(0.5, z))})` : "scale(0)";
+    }
     return z > 0.08 ? `translate(${sx} ${sy}) scale(${0.42 * (0.35 + 0.65 * z)})` : "scale(0)";
   }
+  // o que fica deitado no chão (círculos das capitais, manchas) é achatado no 3D
+  function Chao(x: number, y: number) {
+    if (formato !== "3d") return T(x, y);
+    const [sx, sy, z] = projetar(x, y);
+    return z > 0.3 ? `translate(${sx} ${sy}) scale(${escala3d * z} ${escala3d * z * Math.sin(inclinacao * rad)})` : "scale(0)";
+  }
   const fundo = (x: number, y: number) => projetar(x, y)[1];
+  // leva a câmera até o boneco
+  function centralizar() {
+    setOffset({ x: (local.x - 500) * TERRITORIO * GRAUS, y: -(local.y - 350) * TERRITORIO * GRAUS });
+  }
+  useEffect(() => {
+    if (formato === "3d" && seguir) centralizar();
+  }, [formato, seguir, local.x, local.y]);
   const svgRef = useRef<SVGSVGElement | null>(null);
 
   const detalhes = zoom >= 0.9; // abaixo disso, só a terra
@@ -852,8 +882,9 @@ export const MundoReinos: React.FC<Props> = ({
       if (Math.hypot(dx, dy) < 5) return;
       event.currentTarget.setPointerCapture(event.pointerId);
     }
-    const passo = (formato === "plano" ? 0.18 : 0.3) / zoom;
-    const vertical = formato === "plano" ? dy / Math.sin(inclinacao * rad) : dy;
+    setSeguir(false); // arrastou: a câmera fica solta
+    const passo = (formato === "globo" ? 0.3 : 0.18) / zoom;
+    const vertical = formato === "globo" ? dy : dy / Math.sin(inclinacao * rad);
     setOffset((o) => ({ x: o.x - dx * passo, y: Math.max(-80, Math.min(80, o.y + vertical * passo)) }));
     setDragStart({ x: event.clientX, y: event.clientY });
   }
@@ -968,13 +999,17 @@ export const MundoReinos: React.FC<Props> = ({
         }}
       >
         <div style={{ display: 'flex', gap: 4, marginBottom: 6 }}>
-          {([['globo', 'Globo'], ['plano', 'Mapa reto']] as const).map(([valor, nome]) => (
+          {([['globo', 'Globo'], ['plano', 'Reto'], ['3d', '3D']] as const).map(([valor, nome]) => (
             <button
               key={valor}
               type="button"
               onClick={() => {
                 setFormato(valor);
-                setInclinacao(90); // começa sem inclinação
+                setInclinacao(valor === '3d' ? 30 : 90); // globo e reto começam sem inclinação
+                if (valor === '3d') {
+                  setSeguir(true);
+                  setZoom(2.4);
+                }
               }}
               style={{
                 flex: 1, padding: '6px 2px', borderRadius: 6, cursor: 'pointer', fontSize: 12,
@@ -988,9 +1023,15 @@ export const MundoReinos: React.FC<Props> = ({
         </div>
         <label>
           Inclinação: {inclinacao}°
-          <input type="range" min={20} max={90} step={5} value={inclinacao} style={{ width: '100%' }}
+          <input type="range" min={20} max={formato === '3d' ? 60 : 90} step={5} value={inclinacao} style={{ width: '100%' }}
             onChange={(e) => setInclinacao(Number(e.target.value))} />
         </label>
+        {formato === '3d' && (
+          <button type="button" aria-pressed={seguir} onClick={() => { setSeguir(true); centralizar(); }}
+            style={{ width: '100%', marginTop: 4, padding: 6, borderRadius: 6, cursor: 'pointer', fontSize: 12, border: '1px solid #D4AF6A', color: '#F3DFB6', background: seguir ? '#873D2B' : '#3B2313' }}>
+            📍 {seguir ? 'Seguindo o boneco' : 'Voltar ao boneco'}
+          </button>
+        )}
       </div>
 
       {/* ROSA DOS VENTOS */}
@@ -1019,6 +1060,13 @@ export const MundoReinos: React.FC<Props> = ({
           style={{ background: '#3B2313', color: '#F3DFB6', border: '1px solid #D4AF6A', borderRadius: 6, minWidth: 40, height: 40, fontSize: 20, cursor: 'pointer' }}
           onClick={() => {
             setZoom(1);
+            if (formato === '3d') {
+              setZoom(2.4);
+              setInclinacao(30);
+              setSeguir(true);
+              centralizar();
+              return;
+            }
             setOffset({ x: 0, y: 0 });
             setInclinacao(90);
           }}
@@ -1107,7 +1155,7 @@ export const MundoReinos: React.FC<Props> = ({
             <mask id="manchas-terra" maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="700">
               {/* poucas manchas, junto de pedreiras e minas */}
               {JAZIDAS_LIVRES.map(({ x, y }) => (
-                <ellipse key={`${x}-${y}`} transform={T(x, y)} rx="40" ry="32" fill="url(#suave)" />
+                <ellipse key={`${x}-${y}`} transform={Chao(x, y)} rx="40" ry="32" fill="url(#suave)" />
               ))}
             </mask>
             <filter id="sombra-continente">
@@ -1115,7 +1163,7 @@ export const MundoReinos: React.FC<Props> = ({
             </filter>
           </defs>
 
-          <g transform={`translate(500 350) scale(${zoom}) translate(-500 -350)`}>
+          <g transform={formato === "3d" ? undefined : `translate(500 350) scale(${zoom}) translate(-500 -350)`}>
             <pattern id="ondas" width="34" height="18" patternUnits="userSpaceOnUse">
               <path d="M3 6 q4 -3 7 0 t7 0 M20 14 q3 -2 6 0 t6 0" fill="none" stroke="#8FB9C6" strokeWidth="0.4" opacity="0.45" />
             </pattern>
@@ -1123,7 +1171,21 @@ export const MundoReinos: React.FC<Props> = ({
               <stop offset="55%" stopColor="#000" stopOpacity="0" />
               <stop offset="100%" stopColor="#000" stopOpacity="0.55" />
             </radialGradient>
-            {formato === "globo" ? (
+            {formato === "3d" ? (
+              <>
+                {/* céu de fim de tarde e mar até o horizonte */}
+                <linearGradient id="ceu" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stopColor="#4D4F74" />
+                  <stop offset="0.55" stopColor="#8B6A86" />
+                  <stop offset="0.85" stopColor="#D98D5F" />
+                  <stop offset="1" stopColor="#D9C3A0" />
+                </linearGradient>
+                <rect x="-500" y={horizonte - 320} width="2000" height="320" fill="url(#ceu)" />
+                <rect x="-500" y={horizonte - 700} width="2000" height="381" fill="#4D4F74" />
+                <rect x="-500" y={horizonte} width="2000" height="1500" fill="#2F6079" />
+                <rect x="-500" y={horizonte} width="2000" height="1500" fill="url(#ondas)" />
+              </>
+            ) : formato === "globo" ? (
               <>
                 <circle cx="500" cy="350" r={RAIO + 7} fill="#8FC3C6" opacity="0.25" />
                 <circle cx="500" cy="350" r={RAIO} fill="#2F6079" stroke="#8FB9C6" />
@@ -1177,7 +1239,7 @@ export const MundoReinos: React.FC<Props> = ({
                   {/* manchas de terra sobre a grama, como em Mir */}
                   <mask id="terra-astral" maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="700">
                     {MANCHAS_ASTRAL.map(([x, y]) => (
-                      <ellipse key={`${x}-${y}`} transform={T(x, y)} rx="70" ry="50" fill="url(#suave)" />
+                      <ellipse key={`${x}-${y}`} transform={Chao(x, y)} rx="70" ry="50" fill="url(#suave)" />
                     ))}
                   </mask>
                   <rect width="1000" height="700" fill="url(#terra)" mask="url(#terra-astral)" opacity="0.85" style={{ pointerEvents: "none" }} />
@@ -1190,7 +1252,7 @@ export const MundoReinos: React.FC<Props> = ({
                         </clipPath>
                         <mask id={`fora-${reino}`} maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="700">
                           <rect width="1000" height="700" fill="white" />
-                          <circle transform={T(capital.x, capital.y)} r={capital.raio} fill="black" />
+                          <circle transform={Chao(capital.x, capital.y)} r={capital.raio} fill="black" />
                         </mask>
                         <g clipPath={`url(#reino-${reino})`} mask={`url(#fora-${reino})`}>
                           {ducados.map((d) => (
@@ -1209,7 +1271,7 @@ export const MundoReinos: React.FC<Props> = ({
                           ))}
                         </g>
                         <circle
-                          transform={T(capital.x, capital.y)}
+                          transform={Chao(capital.x, capital.y)}
                           r={capital.raio}
                           fill={painelDucado?.nome === capital.nome ? "rgba(212,175,106,0.45)" : "transparent"}
                           stroke="#FFD97A"
@@ -1230,7 +1292,7 @@ export const MundoReinos: React.FC<Props> = ({
                 {/* castelos no centro de cada território, como em Mir */}
                 {mostrarDucados &&
                   ASTRAL.divididos.flatMap(({ reino, capital, ducados }) =>
-                    [{ ...capital, regional: true }, ...ducados.map((d) => ({ ...d, regional: false }))].map((t) => (
+                    [{ ...capital, regional: true }, ...ducados.map((d) => ({ ...d, regional: false }))].sort((a, b) => fundo(a.x, a.y) - fundo(b.x, b.y)).map((t) => (
                       <g key={t.nome} transform={T(t.x, t.y)}>
                         {/* Thoria fica no alto de um rochedo baixo, que cabe no círculo da capital */}
                         {t.nome === "Capital Thoria" && (
@@ -1372,7 +1434,7 @@ export const MundoReinos: React.FC<Props> = ({
                   {/* Recorta o círculo da capital: as divisas dos ducados param na borda dele */}
                   <mask id={`fora-capital-${reg.id}`} maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="700">
                     <rect width="1000" height="700" fill="white" />
-                    <circle transform={T(CAPITAIS[reg.id].x, CAPITAIS[reg.id].y)} r="44" fill="black" />
+                    <circle transform={Chao(CAPITAIS[reg.id].x, CAPITAIS[reg.id].y)} r="44" fill="black" />
                   </mask>
                   <g clipPath={`url(#recorte-${reg.id})`} mask={`url(#fora-capital-${reg.id})`}>
                     {DUCADOS[reg.id].map((ducado) => {
@@ -1526,7 +1588,7 @@ export const MundoReinos: React.FC<Props> = ({
                   onClick={() => selectDucado(`Capital de ${reg.nome}`, reg.nome)}
                 >
                   <circle
-                    transform={T(CAPITAIS[reg.id].x, CAPITAIS[reg.id].y)}
+                    transform={Chao(CAPITAIS[reg.id].x, CAPITAIS[reg.id].y)}
                     r="44"
                     fill="transparent"
                     stroke="#FFD97A"
@@ -1571,16 +1633,30 @@ export const MundoReinos: React.FC<Props> = ({
 
               {/* Área reservada para os feudos, a integrar quando houver dados dos jogadores */}
 
-              {/* Boneco de viagem, no lugar onde o jogador está */}
-              {rota && <LinhaDaRota d={G(caminhoDaRota(local, rota.destino))} />}
-              {rota && <BandeiraDoDestino transform={T(rota.destino.x, rota.destino.y)} nome={rota.destino.nome} />}
-              <AlcanceDoViajante transform={T(local.x, local.y)} />
-              <MarcadorDoViajante transform={T(local.x, local.y)} resta={restante} />
             </g>
 
             <path d={G(CONTORNO_EXTERNO)} fill="none" stroke="#1E1B18" strokeWidth="2.2" strokeLinejoin="round" />
             </>
             )}
+            {formato === "3d" && (
+              <g style={{ pointerEvents: "none" }}>
+                <linearGradient id="nevoa" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stopColor="#D9C3A0" stopOpacity="0.95" />
+                  <stop offset="1" stopColor="#D9C3A0" stopOpacity="0" />
+                </linearGradient>
+                <rect x="-500" y={horizonte - 1} width="2000" height="110" fill="url(#nevoa)" />
+              </g>
+            )}
+
+            {/* Boneco de viagem, no lugar onde o jogador está */}
+            {rota && <LinhaDaRota d={G(caminhoDaRota(local, rota.destino))} />}
+            {rota && <BandeiraDoDestino transform={T(rota.destino.x, rota.destino.y)} nome={rota.destino.nome} />}
+            <AlcanceDoViajante transform={T(local.x, local.y)} />
+            {/* o boneco balança enquanto anda */}
+            <g>
+              {rota && <animateTransform attributeName="transform" type="translate" values="0 0; 0 -4; 0 0" dur="0.6s" repeatCount="indefinite" />}
+              <MarcadorDoViajante transform={T(local.x, local.y)} resta={restante} />
+            </g>
             </g>
           </g>
         </svg>
