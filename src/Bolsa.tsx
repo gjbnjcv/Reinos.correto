@@ -5,7 +5,7 @@ import imagemPersonagem from "./assets/Personagem.png";
 
 const ITENS: Record<string, [nome: string, tipo: string, foto: string, icone: string]> = {
   madeira: ["Madeira", "Recursos", "tronco", "🪵"], pedra: ["Pedra", "Recursos", "Pedra", "🪨"],
-  minerioDeferro: ["Minério de ferro", "Recursos", "Ferro", "⛓️"], palha: ["Palha", "Recursos", "Palha", "🌾"],
+  minerioDeferro: ["Minério de ferro", "Recursos", "Ferro", "⛓️"], palha: ["Fardo de palha", "Recursos", "Palha", "🌾"],
   pregos: ["Pregos", "Recursos", "Pregos", "📌"], tabuas: ["Tábuas", "Recursos", "Tabuas", "🟫"],
   picareta: ["Picareta", "Ferramentas", "Picareta", "⛏️"], machado: ["Machado", "Ferramentas", "Machado", "🪓"],
   bolsaPequena: ["Bolsa pequena", "Ferramentas", "BolsaPequena", "👝"],

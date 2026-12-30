@@ -6,6 +6,9 @@ export const PESOS_ITENS = {
      pedra: 3.5,
       argila: 1.95,
        minerioDeferro: 3.00,
+  palha: 5, // fardo de palha
+  pregos: 0.25,
+  tabuas: 1.8,
 
   // Ferramentas e equipamentos
   picareta: 3.0,
