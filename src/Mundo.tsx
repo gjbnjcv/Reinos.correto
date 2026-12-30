@@ -81,9 +81,16 @@ const FRONTEIRAS_RETAS = [
   "M 656.3,431.1 L 595.4,448.7 L 531.2,449.7 L 471.9,475.2 L 408.0,478.2 L 347.0,494.8",
   "M 347.0,494.8 L 347.6,450.8 L 329.3,409.0 L 334.8,364.3 L 320.4,322.1 L 320.0,278.2",
 ];
+// Estica a costa sul de Mir (Tyros). Vale para o litoral e as divisas, que continuam encaixados.
+function esticarCostaSul([x, y]: [number, number]): [number, number] {
+  const entre = (v: number) => Math.max(0, Math.min(1, v));
+  const largura = Math.min(entre((x - 330) / 90), entre((830 - x) / 70));
+  return [x, y + 45 * largura * entre((y - 480) / 70)];
+}
+
 function ondularCaminho(d: string) {
   const fechado = d.trim().endsWith("Z");
-  const pontos = (d.match(/[\d.]+,[\d.]+/g) ?? []).map((par) => par.split(",").map(Number) as [number, number]);
+  const pontos = (d.match(/[\d.]+,[\d.]+/g) ?? []).map((par) => par.split(",").map(Number) as [number, number]).map(esticarCostaSul);
   const curvos = ondular(pontos);
   // linha aberta: não desenhar o trecho de volta ao início
   if (!fechado) {
@@ -561,9 +568,10 @@ const COLETA_DE_ASTRAL: Record<string, string> = {
 };
 const LOCAIS_DE_COLETA = [
   ...COLETA_DE_MIR.map(([reino, local]) => {
-    // em Tyros fica a oeste da capital, para não cair na água
-    const [dx, dy] = reino === "tyros" ? [-92, 15] : [75, 45];
-    return { local, x: CAPITAIS[reino].x + dx, y: CAPITAIS[reino].y + dy };
+    // posições fixas onde o desvio automático jogava o local para fora do reino
+    const fixo = ({ tyros: [497, 558], islav: [220, 425] } as Record<string, [number, number]>)[reino];
+    if (fixo) return { local, x: fixo[0], y: fixo[1], fixo: true };
+    return { local, x: CAPITAIS[reino].x + 75, y: CAPITAIS[reino].y + 45, fixo: false };
   }),
   ...ASTRAL.paises.map(({ nome, x, y }) => ({
     local: COLETA_DE_ASTRAL[nome.split(" de ").pop()!],
@@ -571,7 +579,7 @@ const LOCAIS_DE_COLETA = [
     y: y + 50, // abaixo do nome do reino
   })),
 ].map((j) => {
-  const [x, y] = afastar(j.x, j.y, 90); // a área maior não encosta nos castelos
+  const [x, y] = "fixo" in j && j.fixo ? [j.x, j.y] : afastar(j.x, j.y, 90); // a área maior não encosta nos castelos
   return { local: j.local, x, y };
 });
 const MATAS = LOCAIS_DE_COLETA.filter((j) => j.local === "Serraria").map((j): [number, number] => [j.x, j.y]);

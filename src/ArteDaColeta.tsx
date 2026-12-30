@@ -13,9 +13,9 @@ function contorno(raio: number, semente: number, achatar = 0.72) {
 export default function ArteDaColeta({ tipo, semente }: { tipo: string; semente: number }) {
   const floresta = tipo === "Serraria";
   const ferro = tipo === "Minas de ferro";
-  const chao = floresta ? "#4F6B35" : ferro ? "#8A6248" : "#A49C89";
+  const chao = floresta ? "#1F7A1F" : ferro ? "#A8431B" : "#C9BC93";
   // área clicável em volta do desenho, que fica no centro
-  const area = <path d={contorno(60, semente)} fill={chao} fillOpacity="0.28" stroke="#E8DCB5" strokeOpacity="0.7" strokeWidth="0.9" strokeDasharray="4 4" />;
+  const area = <path d={contorno(70, semente)} fill={chao} fillOpacity="0.62" stroke="#FFE9A8" strokeWidth="1.6" strokeDasharray="5 4" />;
   if (floresta)
     return (
       <g>
