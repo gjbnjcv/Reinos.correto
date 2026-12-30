@@ -52,6 +52,11 @@ function App() {
     picareta: 1,
     machado: 1,
     bolsaPequena: 1,
+    milho: 1,
+    boloCenoura: 1,
+    roda: 1,
+    regador: 1,
+    pa: 1,
     ...carregarDados('reinos_inventario', inventarioInicial)
   }));
   const [turnoColeta, setTurnoColeta] = React.useState<Serraria.TurnoColeta | null>(() =>

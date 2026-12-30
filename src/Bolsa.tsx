@@ -9,6 +9,9 @@ const ITENS: Record<string, [nome: string, tipo: string, foto: string, icone: st
   pregos: ["Pregos", "Recursos", "Pregos", "📌"], tabuas: ["Tábuas", "Recursos", "Tabuas", "🟫"],
   picareta: ["Picareta", "Ferramentas", "Picareta", "⛏️"], machado: ["Machado", "Ferramentas", "Machado", "🪓"],
   bolsaPequena: ["Bolsa pequena", "Ferramentas", "BolsaPequena", "👝"],
+  milho: ["Milho", "Alimentos", "Milho", "🌽"], boloCenoura: ["Bolo de cenoura", "Alimentos", "BoloDeCenoura", "🍰"],
+  roda: ["Roda", "Recursos", "Roda", "🛞"], regador: ["Regador", "Ferramentas", "Regador", "🚿"],
+  pa: ["Pá", "Ferramentas", "Pa", "⛏️"],
   repolho: ["Repolho", "Alimentos", "Repolho", "🥬"], pao: ["Pão", "Alimentos", "Pao", "🍞"],
 };
 
@@ -23,7 +26,7 @@ const DIREITA: Espaco[] = [
   ["cinto", "Cinto", "➖"], ["cesta", "Cesta", "🧺"], ["extra", "Extra", "➕"],
 ];
 // Em qual espaço cada item pode ser equipado
-const ONDE_EQUIPAR: Record<string, string> = { picareta: "mao", machado: "mao", bolsaPequena: "bolsa" };
+const ONDE_EQUIPAR: Record<string, string> = { picareta: "mao", machado: "mao", bolsaPequena: "bolsa", pa: "mao", regador: "mao" };
 
 const FILTROS = ["Todos", "Recursos", "Ferramentas", "Alimentos", "Outros"];
 const kg = (n: number) => `${n.toFixed(2).replace(".", ",")} kg`;
