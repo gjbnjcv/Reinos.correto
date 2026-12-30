@@ -1235,24 +1235,25 @@ export const MundoReinos: React.FC<Props> = ({
                         {/* Thoria fica no alto de um rochedo baixo, que cabe no círculo da capital */}
                         {t.nome === "Capital Thoria" && (
                           <g>
-                              <ellipse cx="2" cy="15" rx="33" ry="5" fill="#1d2415" opacity="0.45" />
-                              <path d="M-34 15 L-31 2 L-27 -3 L27 -3 L31 2 L34 15 Q16 22 0 20 Q-16 22 -34 15 Z" fill="#8B8170" stroke="#2B2723" strokeWidth="1.2" />
-                              <path d="M10 -3 L27 -3 L31 2 L34 15 Q24 19 14 20 L17 9 L11 3 Z" fill="#5E5546" />
-                              <path d="M-24 4 L-20 11 M-10 1 L-13 10 L-8 18 M3 4 L0 12 M24 5 L27 13" fill="none" stroke="#3E362B" strokeWidth="0.8" />
-                              <ellipse cx="0" cy="-3" rx="27" ry="4" fill="#6F8A45" stroke="#2B2723" strokeWidth="0.8" />
+                              {/* o topo tem o formato hexagonal da base da imagem CapitalReal */}
+                              <ellipse cx="2" cy="25" rx="29" ry="6" fill="#1d2415" opacity="0.45" />
+                              <path d="M-34 4 L-14 16.5 L14 16.5 L34 4 L32 15 L15 27 Q0 30 -15 27 L-32 15 Z" fill="#8B8170" stroke="#2B2723" strokeWidth="1.2" strokeLinejoin="round" />
+                              <path d="M14 16.5 L34 4 L32 15 L15 27 Z" fill="#5E5546" />
+                              <path d="M-26 10 L-24 18 M-14 17 L-16 23 L-12 28 M1 18 L-1 25 M13 18 L15 24" fill="none" stroke="#3E362B" strokeWidth="0.8" />
+                              <path d="M-34 4 L-26 -8 L26 -8 L34 4 L14 16.5 L-14 16.5 Z" fill="#6F8A45" stroke="#2B2723" strokeWidth="0.8" strokeLinejoin="round" />
                             </g>
                         )}
                         <image
                           href={t.regional ? imagemCapital : t.nome.startsWith("Margrave") ? imagemMargraviado : imagemCapitalDucado}
                           x={t.regional ? -38 : t.nome.startsWith("Margrave") ? -20 : -24}
-                          y={t.nome === "Capital Thoria" ? -83 : t.regional ? -43 : t.nome.startsWith("Margrave") ? -17 : -27}
+                          y={t.nome === "Capital Thoria" ? -60 : t.regional ? -43 : t.nome.startsWith("Margrave") ? -17 : -27}
                           width={t.regional ? 76 : t.nome.startsWith("Margrave") ? 40 : 48}
                           height={t.regional ? 86 : t.nome.startsWith("Margrave") ? 34 : 54}
                           style={{ cursor: "pointer" }}
                           onClick={() => selectDucado(t.nome, reino)}
                         />
                         <text
-                          y={t.nome === "Capital Thoria" ? 32 : t.regional ? 52 : t.nome.startsWith("Margrave") ? 26 : 38}
+                          y={t.nome === "Capital Thoria" ? 41 : t.regional ? 52 : t.nome.startsWith("Margrave") ? 26 : 38}
                           textAnchor="middle"
                           fontSize="12"
                           fontWeight="bold"
