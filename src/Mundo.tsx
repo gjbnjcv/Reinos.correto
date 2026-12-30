@@ -1382,7 +1382,7 @@ export const MundoReinos: React.FC<Props> = ({
                   {/* Recorta o círculo da capital: as divisas dos ducados param na borda dele */}
                   <mask id={`fora-capital-${reg.id}`} maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="700">
                     <rect width="1000" height="700" fill="white" />
-                    <circle transform={T(CAPITAIS[reg.id].x, CAPITAIS[reg.id].y)} r="26" fill="black" />
+                    <circle transform={T(CAPITAIS[reg.id].x, CAPITAIS[reg.id].y)} r="44" fill="black" />
                   </mask>
                   <g clipPath={`url(#recorte-${reg.id})`} mask={`url(#fora-capital-${reg.id})`}>
                     {DUCADOS[reg.id].map((ducado) => {
@@ -1537,7 +1537,7 @@ export const MundoReinos: React.FC<Props> = ({
                 >
                   <circle
                     transform={T(CAPITAIS[reg.id].x, CAPITAIS[reg.id].y)}
-                    r="26"
+                    r="44"
                     fill="transparent"
                     stroke="#FFD97A"
                     strokeWidth="2"
