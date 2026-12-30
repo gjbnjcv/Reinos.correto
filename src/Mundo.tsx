@@ -1814,10 +1814,14 @@ export const MundoReinos: React.FC<Props> = ({
       {AbaAtiva && (
         <section
           style={{
-            position: 'absolute', top: 56, bottom: 56, left: 86, right: 12,
-            maxWidth: AbaAtiva === 'Bolsa' ? 860 : 520, zIndex: 30, overflowY: 'auto', boxSizing: 'border-box',
-            background: 'rgba(45, 26, 14, 0.97)', border: '1px solid #B08A47',
-            borderRadius: 10, padding: 14, color: '#F3DFB6', fontFamily: 'Georgia, serif',
+            // a Bolsa ocupa a tela toda, como a interface da capital
+            ...(AbaAtiva === 'Bolsa'
+              ? { position: 'fixed', inset: 0, zIndex: 1000, background: '#2D1A0E' }
+              : {
+                  position: 'absolute', top: 56, bottom: 56, left: 86, right: 12, maxWidth: 520, zIndex: 30,
+                  background: 'rgba(45, 26, 14, 0.97)', border: '1px solid #B08A47', borderRadius: 10,
+                }),
+            overflowY: 'auto', boxSizing: 'border-box', padding: 14, color: '#F3DFB6', fontFamily: 'Georgia, serif',
           }}
         >
           <button
@@ -1828,8 +1832,10 @@ export const MundoReinos: React.FC<Props> = ({
           >
             ×
           </button>
-          <h2 style={{ marginTop: 0, fontSize: 18 }}>{AbaAtiva}</h2>
-          {paineis[AbaAtiva] ?? <p>Em breve.</p>}
+          <div style={{ maxWidth: 960, margin: '0 auto' }}>
+            <h2 style={{ marginTop: 0, fontSize: 18 }}>{AbaAtiva}</h2>
+            {paineis[AbaAtiva] ?? <p>Em breve.</p>}
+          </div>
         </section>
       )}
 
