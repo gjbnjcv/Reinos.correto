@@ -72,6 +72,7 @@ export const PESOS_ITENS = {
                                                   // INVENTÁRIO INICIAL
                                                   export const inventarioInicial: Inventario = {
                                                     madeira: 0,
+                                                    bolsaPequena : 1,
                                                     pedra: 0,
                                                       trigo: 0,
                                                         cenoura: 0,
@@ -99,9 +100,9 @@ export const PESOS_ITENS = {
                                                                                                 };
                                                                                                 // CALCULAR PESO TOTAL
                                                                                                 export function calcularPesoTotal(inventario: Inventario, equipados = lerEquipados()): number {
-  const emUso = idsEmUso(inventario, equipados); // o que está no corpo não pesa na bolsa
-  return Object.entries(inventario).reduce((total, [item, quantidade]) => {
-    if (emUso.includes(item)) quantidade -= 1;
+                                                                                                const emUso = idsEmUso(inventario, equipados); // o que está no corpo não pesa na bolsa
+                                                                                                return Object.entries(inventario).reduce((total, [item, quantidade]) => {
+                                                                                                 if (emUso.includes(item)) quantidade -= 1;
                                                                                                       const peso = PESOS_ITENS[item as keyof typeof PESOS_ITENS] ?? 0;
                                                                                                           return total + peso * quantidade;
                                                                                                             }, 0);
