@@ -131,7 +131,7 @@ const DUCADOS: Record<string, DucadoInfo[]> = {
   tyros: [
     { nome: "Caldria", x: 426, y: 533, sx: 426.4, sy: 533.3, peso: -1008 },
     { nome: "Varyon", x: 549, y: 493, sx: 548.7, sy: 493.3, peso: 1247 },
-    { nome: "Alkasia", x: 579, y: 582, sx: 578.8, sy: 582.1, peso: 502 },
+    { nome: "Alkasia", x: 577, y: 612, sx: 578.8, sy: 582.1, peso: 502 },
     { nome: "Tarhunt", x: 691, y: 499, sx: 690.8, sy: 499.3, peso: -741 },
   ],
   islav: [
@@ -152,7 +152,7 @@ const DUCADOS: Record<string, DucadoInfo[]> = {
 const CAPITAIS: Record<string, { x: number; y: number }> = {
   maurisia: { x: 470, y: 367 },
   ferrinte: { x: 473, y: 169 },
-  tyros: { x: 561, y: 527 },
+  tyros: { x: 563, y: 548 },
   islav: { x: 196, y: 347 },
   fjordan: { x: 762, y: 331 },
 };
@@ -569,7 +569,7 @@ const COLETA_DE_ASTRAL: Record<string, string> = {
 const LOCAIS_DE_COLETA = [
   ...COLETA_DE_MIR.map(([reino, local]) => {
     // posições fixas onde o desvio automático jogava o local para fora do reino
-    const fixo = ({ tyros: [497, 558], islav: [220, 425] } as Record<string, [number, number]>)[reino];
+    const fixo = ({ tyros: [478, 572], islav: [220, 425] } as Record<string, [number, number]>)[reino];
     if (fixo) return { local, x: fixo[0], y: fixo[1], fixo: true };
     return { local, x: CAPITAIS[reino].x + 75, y: CAPITAIS[reino].y + 45, fixo: false };
   }),

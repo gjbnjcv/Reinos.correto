@@ -29,6 +29,6 @@ export function RelogioDoJogo() {
         fontSize: 13, whiteSpace: "nowrap", pointerEvents: "none",
       },
     },
-    `Dia ${dia} · ${hora}`
+    `Dia ${dia} · ${hora} UTC`
   );
 }
