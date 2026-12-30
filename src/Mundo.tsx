@@ -779,27 +779,8 @@ export const MundoReinos: React.FC<Props> = ({
       const uy = (y - 350 + offset.y / GRAUS) * 0.42;
       return [500 + ux, 350 + uy * Math.sin(inclinacao * rad), 1];
     }
-    let lon = ((x - 500) * GRAUS - offset.x) * rad;
-    let lat = Math.max(-90, Math.min(90, (350 - y) * GRAUS)) * rad;
-    // Astral é "colado" na esfera a partir do próprio centro, para não se deformar
-    // perto do polo: as distâncias e direções em volta do centro ficam como no mapa reto
-    const { x: cx, y: cy, rx, ry } = SEGUNDO_CONTINENTE;
-    if (((mx - cx) / (rx * 1.28)) ** 2 + ((my - cy) / (ry * 1.28)) ** 2 < 1) {
-      const lon0 = (500 + (cx - 500) * TERRITORIO - 500) * GRAUS * rad;
-      const lat0c = (350 - (350 + (cy - 350) * TERRITORIO)) * GRAUS * rad;
-      const leste = (mx - cx) * TERRITORIO * GRAUS * rad;
-      // o extremo norte é comprimido: perto do polo os meridianos se juntam e formam um bico
-      const alto = (cy - my) * TERRITORIO * GRAUS * rad;
-      const norte = alto > 0.22 ? 0.22 + 0.2 * Math.tanh((alto - 0.22) / 0.2) : alto;
-      // o asin compensa o encurtamento da esfera: de frente, o desenho é igual ao do mapa reto
-      const arco = Math.asin(Math.min(0.999, Math.hypot(leste, norte)));
-      const rumo = Math.atan2(leste, norte);
-      lat = Math.asin(Math.sin(lat0c) * Math.cos(arco) + Math.cos(lat0c) * Math.sin(arco) * Math.cos(rumo));
-      lon = lon0 - offset.x * rad + Math.atan2(
-        Math.sin(rumo) * Math.sin(arco) * Math.cos(lat0c),
-        Math.cos(arco) - Math.sin(lat0c) * Math.sin(lat)
-      );
-    }
+    const lon = ((x - 500) * GRAUS - offset.x) * rad;
+    const lat = Math.max(-90, Math.min(90, (350 - y) * GRAUS)) * rad;
     // inclinar = olhar o globo de um ponto mais ao sul
     const lat0 = (offset.y - (90 - inclinacao)) * rad;
     let px = Math.cos(lat) * Math.sin(lon);
