@@ -28,7 +28,7 @@ import { TERCEIRO_CONTINENTE } from './TerceiroContinente';
 import { useSaldo } from './saldo';
 import Mercado from './Mercado';
 import ArteDaColeta from './ArteDaColeta';
-import { useViagem, mesmoLugar, OpcoesDeViagem, PainelDeColeta, CalculadoraDeDistancia, MarcadorDoViajante, type Lugar } from './sistemas/viagem';
+import { useViagem, mesmoLugar, OpcoesDeViagem, PainelDeColeta, CalculadoraDeDistancia, MarcadorDoViajante, caminhoDaRota, LinhaDaRota, AlcanceDoViajante, BandeiraDoDestino, type Lugar } from './sistemas/viagem';
 import { RelogioDoJogo } from './sistemas/tempo';
 
 export interface RegiaoInfo {
@@ -749,7 +749,7 @@ export const MundoReinos: React.FC<Props> = ({
   const [avisoLoja, setAvisoLoja] = useState("");
   const [quantosDobroes, setQuantosDobroes] = useState(1);
   const [canteiro, setCanteiro] = useState<string | null>(null);
-  const { local, viajar, cancelar, restante } = useViagem(LUGARES, "Capital Thoria");
+  const { local, viajar, cancelar, restante, rota } = useViagem(LUGARES, "Capital Thoria");
   // ao viajar, fecha a coleta do lugar anterior
   const localAnterior = useRef(`${local.x},${local.y}`);
   useEffect(() => {
@@ -1572,6 +1572,9 @@ export const MundoReinos: React.FC<Props> = ({
               {/* Área reservada para os feudos, a integrar quando houver dados dos jogadores */}
 
               {/* Boneco de viagem, no lugar onde o jogador está */}
+              {rota && <LinhaDaRota d={G(caminhoDaRota(local, rota.destino))} />}
+              {rota && <BandeiraDoDestino transform={T(rota.destino.x, rota.destino.y)} nome={rota.destino.nome} />}
+              <AlcanceDoViajante transform={T(local.x, local.y)} />
               <MarcadorDoViajante transform={T(local.x, local.y)} resta={restante} />
             </g>
 

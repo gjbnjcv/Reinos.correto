@@ -95,7 +95,8 @@ export function useViagem(lugares: Lugar[], inicio: string) {
     local = { nome: `Na estrada para ${destino.nome}`, x: origem.x + (destino.x - origem.x) * f, y: origem.y + (destino.y - origem.y) * f };
   }
   const restante = viagem ? relogio(viagem.fim - agora) : "";
-  return { local, viajar, cancelar, restante };
+  const rota = viagem ? { origem: viagem.origem, destino: viagem.destino } : null;
+  return { local, viajar, cancelar, restante, rota };
 }
 
 const botao: CSSProperties = {
@@ -134,6 +135,52 @@ export function PainelDeColeta(props: {
     h(OpcoesDeViagem, { atual, destino: area, viajar }),
     mesmoLugar(atual, area) && h("button", { type: "button", style: botao, onClick: coletar }, "Entrar"),
     h("button", { type: "button", style: botao, onClick: fechar }, "Fechar")
+  );
+}
+
+// Linha da origem ao destino, em vários trechos para acompanhar a curva do globo
+export function caminhoDaRota(origem: Lugar, destino: Lugar) {
+  return Array.from({ length: 41 }, (_, i) => {
+    const x = origem.x + ((destino.x - origem.x) * i) / 40;
+    const y = origem.y + ((destino.y - origem.y) * i) / 40;
+    return `${i ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`;
+  }).join(" ");
+}
+
+const semClique: CSSProperties = { pointerEvents: "none" };
+
+// Tracejado da viagem (o caminho já chega projetado no mapa)
+export function LinhaDaRota({ d }: { d: string }) {
+  return h(
+    "g",
+    { style: semClique, fill: "none", strokeLinecap: "round" },
+    h("path", { d, stroke: "#1A1208", strokeWidth: 6, strokeOpacity: 0.45, strokeDasharray: "12 9" }),
+    h(
+      "path",
+      { d, stroke: "#C9852F", strokeWidth: 3, strokeDasharray: "12 9" },
+      h("animate", { attributeName: "stroke-dashoffset", from: 21, to: 0, dur: "1s", repeatCount: "indefinite" })
+    )
+  );
+}
+
+// Círculos no chão em volta do viajante
+export function AlcanceDoViajante({ transform }: { transform: string }) {
+  return h(
+    "g",
+    { transform, style: semClique, fill: "none" },
+    h("ellipse", { rx: 46, ry: 30, stroke: "#E3D24A", strokeWidth: 2.5, fill: "#E3D24A", fillOpacity: 0.12 }),
+    h("ellipse", { rx: 110, ry: 74, stroke: "#7FB2E5", strokeWidth: 2, strokeDasharray: "10 10", strokeOpacity: 0.8 })
+  );
+}
+
+// Bandeira no destino, com o nome
+export function BandeiraDoDestino({ transform, nome }: { transform: string; nome: string }) {
+  return h(
+    "g",
+    { transform, style: semClique },
+    h("path", { d: "M0 0 V-58", stroke: "#3B2313", strokeWidth: 3 }),
+    h("path", { d: "M1 -58 H30 L22 -48 L30 -38 H1 Z", fill: "#A8362B", stroke: "#F3DFB6", strokeWidth: 1.5 }),
+    h("text", { y: 18, textAnchor: "middle", fontSize: 13, fontWeight: 700, fill: "#FFF0CF", stroke: "#1A1208", strokeWidth: 3, paintOrder: "stroke" }, nome.replace("Capital ", ""))
   );
 }
 
