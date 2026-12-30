@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { ITENS, PESO_MAXIMO, listar, anunciar, comprar, cancelar, type Anuncio } from "./sistemas/mercado";
-import { calcularPesoTotal } from "./sistemas/Inventário";
+import { ITENS, listar, anunciar, comprar, cancelar, type Anuncio } from "./sistemas/mercado";
+import { calcularPesoTotal, capacidadeAtual } from "./sistemas/Inventário";
 import { Imagens } from "./sistemas/Imagens";
 
 const FOTOS: Record<string, string> = { madeira: Imagens.tronco, pedra: Imagens.Pedra, minerioDeferro: Imagens.Ferro, pregos: Imagens.Pregos, tabuas: Imagens.Tabuas };
@@ -58,7 +58,7 @@ export default function Mercado({ capital, estoque, cobres, retirar, receber, at
 
   const conferirPeso = (i: string, q: number) => {
     const depois = { ...estoque, [i]: tenho(i) + q };
-    if (calcularPesoTotal(depois as any) > PESO_MAXIMO) throw new Error("Não cabe na mochila.");
+    if (calcularPesoTotal(depois as any) > capacidadeAtual(depois as any)) throw new Error("Não cabe na mochila.");
   };
   const inteiro = (n: number) => Math.max(1, Math.floor(n) || 1);
   const normal = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();

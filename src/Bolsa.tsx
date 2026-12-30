@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { PESOS_ITENS, CAPACIDADE_INICIAL, calcularPesoTotal, type Inventario } from "./sistemas/Inventário";
+import { PESOS_ITENS, calcularPesoTotal, capacidadeAtual, type Inventario } from "./sistemas/Inventário";
 import { Imagens } from "./sistemas/Imagens";
 import imagemPersonagem from "./assets/Personagem.png";
 
@@ -9,11 +9,36 @@ const ITENS: Record<string, [nome: string, tipo: string, foto: string, icone: st
   pregos: ["Pregos", "Recursos", "Pregos", "📌"], tabuas: ["Tábuas", "Recursos", "Tabuas", "🟫"],
   picareta: ["Picareta", "Ferramentas", "Picareta", "⛏️"], machado: ["Machado", "Ferramentas", "Machado", "🪓"],
   bolsaPequena: ["Bolsa pequena", "Ferramentas", "BolsaPequena", "👝"],
-  milho: ["Milho", "Alimentos", "Milho", "🌽"], boloCenoura: ["Bolo de cenoura", "Alimentos", "BoloDeCenoura", "🍰"],
+  milho: ["Milho", "Alimentos", "Milho", "🌽"], boloDeCenoura: ["Bolo de cenoura", "Alimentos", "BoloDeCenoura", "🍰"],
   roda: ["Roda", "Recursos", "Roda", "🛞"], regador: ["Regador", "Ferramentas", "Regador", "🚿"],
   pa: ["Pá", "Ferramentas", "Pa", "⛏️"],
   repolho: ["Repolho", "Alimentos", "Repolho", "🥬"], pao: ["Pão", "Alimentos", "Pao", "🍞"],
 };
+
+// Descrição mostrada no menu de cada item
+const DESCRICOES: Record<string, string> = {
+  madeira: "Toras recém-cortadas, base de quase toda construção.",
+  pedra: "Bloco bruto tirado da pedreira, usado em obras.",
+  minerioDeferro: "Minério que ainda precisa ser fundido.",
+  palha: "Fardo de palha seca para telhados e estábulos.",
+  pregos: "Pregos de ferro forjado.",
+  tabuas: "Madeira serrada, pronta para construir.",
+  picareta: "Ferramenta para quebrar pedra e minério.",
+  machado: "Ferramenta para cortar árvores.",
+  pa: "Ferramenta para cavar a terra.",
+  regador: "Leva água até as plantações.",
+  roda: "Roda de carroça, de madeira reforçada com ferro.",
+  bolsaPequena: "Aumenta em 10 kg o que você consegue carregar.",
+  milho: "Espiga colhida na lavoura.",
+  repolho: "Verdura fresca da horta.",
+  pao: "Pão assado, alimento simples do dia a dia.",
+  boloDeCenoura: "Bolo de cenoura com cobertura cremosa.",
+};
+
+// O que cada alimento recupera. Preencha quando as regras forem definidas,
+// por exemplo: pao: { fome: 1 }. Sem efeito, o botão Consumir fica desativado.
+export type Efeito = { vida?: number; fome?: number; fadiga?: number };
+const EFEITOS: Record<string, Efeito> = {};
 
 // Espaços do personagem: [id, nome, desenho quando vazio]
 type Espaco = [id: string, nome: string, icone: string];
@@ -46,7 +71,15 @@ function lerEquipado(): Record<string, string> {
   }
 }
 
-export default function Bolsa({ inventario }: { inventario: Inventario }) {
+type Props = {
+  inventario: Inventario;
+  descartar: (id: string, qtd: number) => void;
+  consumir: (id: string, efeito: Efeito) => void;
+};
+
+export default function Bolsa({ inventario, descartar, consumir }: Props) {
+  const [qtdFora, setQtdFora] = useState(1);
+  const [confirmar, setConfirmar] = useState("");
   const [filtro, setFiltro] = useState("Todos");
   const [busca, setBusca] = useState("");
   const [ordem, setOrdem] = useState("nome");
@@ -61,7 +94,8 @@ export default function Bolsa({ inventario }: { inventario: Inventario }) {
     }
   }, [equipado]);
 
-  const peso = calcularPesoTotal(inventario);
+  const peso = calcularPesoTotal(inventario, equipado);
+  const capacidade = capacidadeAtual(inventario, equipado);
   const fotos = Imagens as unknown as Record<string, string | undefined>;
   const meus = Object.keys(inventario).filter((id) => inventario[id] > 0);
   const semAcento = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -104,9 +138,9 @@ export default function Bolsa({ inventario }: { inventario: Inventario }) {
     <div style={{ background: COR.papel, color: COR.texto, borderRadius: 12, padding: 12, fontFamily: "Georgia, serif" }}>
       {/* Peso */}
       <div style={{ display: "flex", alignItems: "center", gap: 12, borderBottom: `1px solid ${COR.borda}`, paddingBottom: 10 }}>
-        <span style={{ whiteSpace: "nowrap" }}>⚖️ <strong style={{ fontSize: 22 }}>{kg(peso)}</strong> / {CAPACIDADE_INICIAL} kg</span>
+        <span style={{ whiteSpace: "nowrap" }}>⚖️ <strong style={{ fontSize: 22 }}>{kg(peso)}</strong> / {capacidade} kg</span>
         <div style={{ flex: 1, height: 10, background: "#D9C7A0", borderRadius: 6, overflow: "hidden" }}>
-          <div style={{ height: "100%", width: `${Math.min(100, (peso / CAPACIDADE_INICIAL) * 100)}%`, background: peso > CAPACIDADE_INICIAL * 0.85 ? "#B4533A" : "#C99A3E" }} />
+          <div style={{ height: "100%", width: `${Math.min(100, (peso / capacidade) * 100)}%`, background: peso > capacidade * 0.85 ? "#B4533A" : "#C99A3E" }} />
         </div>
       </div>
 
@@ -134,7 +168,7 @@ export default function Bolsa({ inventario }: { inventario: Inventario }) {
 
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(96px, 1fr))", gap: 8 }}>
             {itens.map((id) => (
-              <button key={id} type="button" aria-pressed={id === atual} onClick={() => setEscolhido(id)}
+              <button key={id} type="button" aria-pressed={id === atual} onClick={() => { setEscolhido(id); setConfirmar(""); setQtdFora(1); }}
                 style={{ ...caixa, position: "relative", padding: "12px 4px 8px", cursor: "pointer", borderColor: id === atual ? COR.texto : COR.borda, borderWidth: id === atual ? 3 : 1 }}>
                 {imagem(id, 56)}
                 <div style={{ fontSize: 13 }}>{info(id)[0]}</div>
@@ -146,19 +180,55 @@ export default function Bolsa({ inventario }: { inventario: Inventario }) {
           {itens.length === 0 && <p style={{ textAlign: "center" }}>Nada por aqui.</p>}
 
           {atual && (
-            <div style={{ ...caixa, display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center", padding: 12, marginTop: 10 }}>
-              {imagem(atual, 60)}
-              <span style={{ flex: 1 }}>
-                <strong>{info(atual)[0]}</strong> × {inventario[atual]}
-                <br />Peso por unidade: {kg(peso1(atual))}
-                <br />Peso total: {kg(peso1(atual) * inventario[atual])}
-              </span>
-              {onde && (
-                <button type="button" onClick={() => setEquipado((e) => ({ ...e, [onde]: estaEquipado ? "" : atual }))}
-                  style={{ ...caixa, background: COR.destaque, color: "#FFF0CF", padding: "8px 16px", cursor: "pointer" }}>
-                  {estaEquipado ? "Tirar" : "Equipar"}
+            <div style={{ ...caixa, padding: 12, marginTop: 10 }}>
+              <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+                {imagem(atual, 60)}
+                <span>
+                  <strong>{info(atual)[0]}</strong> × {inventario[atual]}
+                  <br />{kg(peso1(atual))} cada · {kg(peso1(atual) * inventario[atual])} no total
+                  {estaEquipado && <><br />1 equipado (não pesa na bolsa)</>}
+                </span>
+              </div>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 10 }}>
+                <div style={{ ...caixa, flex: "2 1 180px", padding: 10, background: "#FFF7E3" }}>
+                  <strong>Descrição</strong>
+                  <div>{DESCRICOES[atual] ?? "Sem descrição."}</div>
+                </div>
+                <div style={{ ...caixa, flex: "1 1 130px", padding: 10, background: "#FFF7E3" }}>
+                  <strong>Consumo</strong>
+                  <div>
+                    {info(atual)[1] !== "Alimentos" ? "Não é consumível."
+                      : EFEITOS[atual] ? Object.entries(EFEITOS[atual]).map(([k, v]) => `+${v} ${k}`).join(", ")
+                      : "Efeito a definir."}
+                  </div>
+                  {info(atual)[1] === "Alimentos" && (
+                    <button type="button" disabled={!EFEITOS[atual]} onClick={() => consumir(atual, EFEITOS[atual])}
+                      style={{ ...caixa, marginTop: 8, padding: "6px 14px", opacity: EFEITOS[atual] ? 1 : 0.5 }}>
+                      Consumir
+                    </button>
+                  )}
+                </div>
+              </div>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 10, alignItems: "center" }}>
+                {onde && (
+                  <button type="button" onClick={() => setEquipado((e) => ({ ...e, [onde]: estaEquipado ? "" : atual }))} style={{ ...caixa, background: COR.destaque, color: "#FFF0CF", padding: "8px 16px", cursor: "pointer" }}>
+                    {estaEquipado ? "Tirar" : "Equipar"}
+                  </button>
+                )}
+                <input type="number" min={1} max={inventario[atual]} value={Math.min(qtdFora, inventario[atual])} aria-label="Quantidade a jogar fora"
+                  onChange={(e) => { setQtdFora(Math.max(1, Math.floor(Number(e.target.value)) || 1)); setConfirmar(""); }}
+                  style={{ ...caixa, width: 70, padding: 8 }} />
+                <button type="button"
+                  onClick={() => {
+                    if (confirmar !== atual) return setConfirmar(atual);
+                    descartar(atual, Math.min(qtdFora, inventario[atual]));
+                    setConfirmar("");
+                    setQtdFora(1);
+                  }}
+                  style={{ ...caixa, padding: "8px 16px", cursor: "pointer", background: "#8E3B2A", color: "#FFF0CF" }}>
+                  {confirmar === atual ? "Confirmar: jogar fora" : "Jogar fora"}
                 </button>
-              )}
+              </div>
             </div>
           )}
         </div>

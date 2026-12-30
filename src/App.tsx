@@ -47,18 +47,20 @@ function App() {
     const personagemCarregado = carregarDados('reinos_personagem', personagemInicial);
     return { ...personagemCarregado, fadiga: 100 };
   });
-  const [inventario, setInventario] = React.useState<Inventario>(() => ({
-    // entregues uma vez: se já existirem no inventário salvo, vale o que está salvo
-    picareta: 1,
-    machado: 1,
-    bolsaPequena: 1,
-    milho: 1,
-    boloCenoura: 1,
-    roda: 1,
-    regador: 1,
-    pa: 1,
-    ...carregarDados('reinos_inventario', inventarioInicial)
-  }));
+  const [inventario, setInventario] = React.useState<Inventario>(() => {
+    const salvo: Inventario = { ...carregarDados('reinos_inventario', inventarioInicial) };
+    // limpa uma única vez os itens que tinham sido entregues só para registro
+    try {
+      if (!localStorage.getItem('reinos_limpeza_itens')) {
+        ['picareta', 'machado', 'bolsaPequena', 'milho', 'boloCenoura', 'roda', 'regador', 'pa'].forEach((id) => delete salvo[id]);
+        localStorage.setItem('reinos_limpeza_itens', '1');
+        localStorage.setItem('reinos_inventario', JSON.stringify(salvo));
+      }
+    } catch {
+      // sem armazenamento não há o que limpar
+    }
+    return salvo;
+  });
   const [turnoColeta, setTurnoColeta] = React.useState<Serraria.TurnoColeta | null>(() =>
     carregarDados<Serraria.TurnoColeta | null>('reinos_turno_coleta', null)
   );
@@ -294,7 +296,24 @@ function App() {
                   </div>
                 </div>
         ),
-        Bolsa: <Bolsa inventario={inventario} />,
+        Bolsa: (
+          <Bolsa
+            inventario={inventario}
+            descartar={(id, qtd) =>
+              setInventario((atual) => ({ ...atual, [id]: Math.max(0, (atual[id] ?? 0) - qtd) }))
+            }
+            consumir={(id, efeito) => {
+              if ((inventario[id] ?? 0) < 1) return;
+              setInventario((atual) => ({ ...atual, [id]: atual[id] - 1 }));
+              setPersonagem((p) => ({
+                ...p,
+                vida: Math.min(100, p.vida + (efeito.vida ?? 0)),
+                fome: Math.min(5, p.fome + (efeito.fome ?? 0)),
+                fadiga: Math.min(100, p.fadiga + (efeito.fadiga ?? 0)),
+              }));
+            }}
+          />
+        ),
         Recursos: (
                 <>
                   <h3>Locais de Coleta</h3>

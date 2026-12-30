@@ -1,6 +1,27 @@
 export const CAPACIDADE_INICIAL = 15;
 
+// Capacidade extra (kg) quando o item está equipado
+export const BONUS_DE_CAPACIDADE: Record<string, number> = { bolsaPequena: 10 };
+
+// itens equipados pelo personagem (salvos pela Bolsa)
+export function lerEquipados(): Record<string, string> {
+  try {
+    return JSON.parse(localStorage.getItem("reinos_equipado") ?? "{}") ?? {};
+  } catch {
+    return {};
+  }
+}
+const idsEmUso = (inventario: Inventario, equipados: Record<string, string>) =>
+  [...new Set(Object.values(equipados))].filter((id) => (inventario[id] ?? 0) > 0);
+
+export function capacidadeAtual(inventario: Inventario, equipados = lerEquipados()): number {
+  return idsEmUso(inventario, equipados).reduce((total, id) => total + (BONUS_DE_CAPACIDADE[id] ?? 0), CAPACIDADE_INICIAL);
+}
+
 export const PESOS_ITENS = {
+  regador: 1.5,
+  pa: 4,
+  roda: 25,
   // Materiais básicos
     madeira: 1.2,
      pedra: 3.5,
@@ -34,7 +55,7 @@ export const PESOS_ITENS = {
                                   farinhaDeTrigo: 0,
                                     acucar: 0,
                                       cuboDeAcucar: 0,
-                                        boloDeCenoura: 0,
+                                        boloDeCenoura: 0.85,
                                           sopaDeRepolho: 0,
                                             vinhoNobre: 1.2,
                                               vinhoReal: 1.5,
@@ -77,8 +98,10 @@ export const PESOS_ITENS = {
                                                                                                 pao: 1,
                                                                                                 };
                                                                                                 // CALCULAR PESO TOTAL
-                                                                                                export function calcularPesoTotal(inventario: Inventario): number {
-                                                                                                  return Object.entries(inventario).reduce((total, [item, quantidade]) => {
+                                                                                                export function calcularPesoTotal(inventario: Inventario, equipados = lerEquipados()): number {
+  const emUso = idsEmUso(inventario, equipados); // o que está no corpo não pesa na bolsa
+  return Object.entries(inventario).reduce((total, [item, quantidade]) => {
+    if (emUso.includes(item)) quantidade -= 1;
                                                                                                       const peso = PESOS_ITENS[item as keyof typeof PESOS_ITENS] ?? 0;
                                                                                                           return total + peso * quantidade;
                                                                                                             }, 0);
@@ -89,7 +112,7 @@ export const PESOS_ITENS = {
                                                                                                               inventario: Inventario,
                                                                                                                 item: keyof typeof PESOS_ITENS,
                                                                                                                   quantidade: number,
-                                                                                                                    capacidade: number = CAPACIDADE_INICIAL
+                                                                                                                    capacidade: number = capacidadeAtual(inventario)
                                                                                                                     ): boolean {
                                                                                                                       if (quantidade <= 0) return false;
 
@@ -106,7 +129,7 @@ export const PESOS_ITENS = {
                                                                                                                                       inventario: Inventario,
                                                                                                                                         item: keyof typeof PESOS_ITENS,
                                                                                                                                           quantidade: number,
-                                                                                                                                            capacidade: number = CAPACIDADE_INICIAL
+                                                                                                                                            capacidade: number = capacidadeAtual(inventario)
                                                                                                                                             ): Inventario | null {
                                                                                                                                               if (!podeAdicionarItem(inventario, item, quantidade, capacidade)) {
                                                                                                                                                   return null;
@@ -138,7 +161,7 @@ export const PESOS_ITENS = {
                                                                                                                                                                                             // CALCULAR ESPAÇO DISPONÍVEL
                                                                                                                                                                                             export function calcularEspacoDisponivel(
                                                                                                                                                                                               inventario: Inventario,
-                                                                                                                                                                                                capacidade: number = CAPACIDADE_INICIAL
+                                                                                                                                                                                                capacidade: number = capacidadeAtual(inventario)
                                                                                                                                                                                                 ): number {
                                                                                                                                                                                                   return Math.max(0, capacidade - calcularPesoTotal(inventario));
                                                                                                                                                                                                   }
@@ -146,7 +169,7 @@ export const PESOS_ITENS = {
                                                                                                                                                                                                   // VERIFICAR SE O INVENTÁRIO ESTÁ CHEIO
                                                                                                                                                                                                   export function estaCheio(
                                                                                                                                                                                                     inventario: Inventario,
-                                                                                                                                                                                                      capacidade: number = CAPACIDADE_INICIAL
+                                                                                                                                                                                                      capacidade: number = capacidadeAtual(inventario)
                                                                                                                                                                                                       ): boolean {
                                                                                                                                                                                                         return calcularPesoTotal(inventario) >= capacidade;
                                                                                                                                                                                                         }
