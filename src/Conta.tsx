@@ -38,7 +38,7 @@ function traduzir(erro: string) {
   if (/not authorized/i.test(erro)) return 'Este e-mail não está autorizado a receber mensagens neste projeto de teste.';
   if (/rate limit/i.test(erro)) return 'Muitos e-mails enviados. Espere cerca de uma hora e tente de novo.';
   if (/password/i.test(erro)) return 'Senha não aceita. Use pelo menos 8 caracteres, diferente da anterior.';
-  if (/database error/i.test(erro)) return 'Não foi possível criar o personagem. Tente outro nome.';
+  if (/database error/i.test(erro)) return 'Não foi possível criar a conta. Tente outro nome de jogador.';
   return `Algo deu errado: ${erro}`;
 }
 
@@ -84,7 +84,7 @@ export default function Conta({ children }: { children: React.ReactNode }) {
       } else if (tela === 'criar') {
         const personagem = nome.trim();
         if (personagem.length < 3) {
-          setAviso('O nome do personagem precisa de pelo menos 3 letras.');
+          setAviso('O nome de jogador precisa de pelo menos 3 letras.');
           return;
         }
         const livre = await supabase.rpc('nome_disponivel', { nome: personagem });
@@ -153,9 +153,22 @@ export default function Conta({ children }: { children: React.ReactNode }) {
     <div style={estiloFundo}>
       <h1 style={{ color: '#d6b36a', letterSpacing: 8, margin: '0 0 20px' }}>REINOS</h1>
       <form onSubmit={enviar} style={{ width: '100%', maxWidth: 320 }}>
-        <h2 style={{ fontSize: 20 }}>{TITULOS[tela]}</h2>
+        {tela === 'entrar' || tela === 'criar' ? (
+          // duas abas, para "Criar conta" ficar bem à vista
+          <div style={{ display: 'flex', gap: 8, marginBottom: 14 }}>
+            {(['entrar', 'criar'] as const).map((aba) => (
+              <button key={aba} type="button" aria-pressed={tela === aba} onClick={() => mudarTela(aba)}
+                style={{ ...estiloBotao, background: tela === aba ? '#806039' : 'transparent' }}>
+                {TITULOS[aba]}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <h2 style={{ fontSize: 20 }}>{TITULOS[tela]}</h2>
+        )}
         {tela === 'criar' && (
-          <input style={estiloCampo} placeholder="Nome do personagem" aria-label="Nome do personagem"
+          <input style={estiloCampo} placeholder="Nome de jogador (3 a 20 letras)" aria-label="Nome de jogador"
+            minLength={3} autoComplete="nickname"
             value={nome} maxLength={20} required onChange={(e) => setNome(e.target.value)} />
         )}
         {tela !== 'novaSenha' && (
@@ -176,11 +189,10 @@ export default function Conta({ children }: { children: React.ReactNode }) {
       <p aria-live="polite" style={{ maxWidth: 320 }}>{aviso}</p>
       {tela === 'entrar' && (
         <>
-          <button type="button" style={estiloLink} onClick={() => mudarTela('criar')}>Criar conta</button>
           <button type="button" style={estiloLink} onClick={() => mudarTela('recuperar')}>Esqueci a senha</button>
         </>
       )}
-      {(tela === 'criar' || tela === 'recuperar') && (
+      {tela === 'recuperar' && (
         <button type="button" style={estiloLink} onClick={() => mudarTela('entrar')}>Já tenho conta</button>
       )}
     </div>

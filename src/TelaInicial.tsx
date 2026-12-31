@@ -13,9 +13,9 @@ const css = `
 .ti-estrela { position: absolute; border-radius: 50%; background: #FFF3D0; animation: ti-piscar 3s ease-in-out infinite; }
 .ti-montes { position: absolute; left: 0; bottom: 0; width: 100%; height: 46%; }
 .ti-conteudo { position: relative; min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px 16px; box-sizing: border-box; }
-.ti h1 { margin: 0; font-size: clamp(48px, 13vw, 104px); letter-spacing: .18em; padding-left: .18em; color: #F5D58A;
+.ti h1 { margin: 0; line-height: 1.15; font-size: clamp(48px, 13vw, 104px); letter-spacing: .18em; padding-left: .18em; color: #F5D58A;
   text-shadow: 0 2px 0 #8A5A22, 0 5px 0 #4A2E12, 0 10px 24px #000; }
-.ti-lema { margin: 8px 0 0; letter-spacing: .3em; font-size: clamp(12px, 3.2vw, 17px); text-shadow: 0 2px 6px #000; }
+.ti-lema { margin: 8px 0 0; line-height: 1.5; letter-spacing: .3em; font-size: clamp(12px, 3.2vw, 17px); text-shadow: 0 2px 6px #000; }
 .ti-castelo { width: min(78vw, 46vh, 420px); margin: 8px 0; filter: drop-shadow(0 18px 18px rgba(0,0,0,.6)); }
 .ti button { font: bold 22px Georgia, serif; letter-spacing: .3em; padding: 16px 40px 16px 52px; color: #FFF0CF; cursor: pointer;
   background: linear-gradient(#A8362B, #6E1F1A); border: 2px solid #F5D58A; border-radius: 8px;
