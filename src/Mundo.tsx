@@ -777,9 +777,9 @@ export const MundoReinos: React.FC<Props> = ({
   const [inclinacao, setInclinacao] = useState(90);
   // GLOBO: offset.x é a longitude e offset.y a latitude que estão no centro da tela
   const rad = Math.PI / 180;
-  const RAIO = 480; // globo maior: as terras ocupam menos da esfera e entortam menos
-  const GRAUS = 0.05; // graus por unidade do mapa
-  const TERRITORIO = 1.12 * 1.2; // tamanho das terras (20% maior que o anterior)
+  const RAIO = 480 * Math.sqrt(3); // globo com o triplo da superfície
+  const GRAUS = 0.05 / Math.sqrt(3); // graus por unidade do mapa (acompanha o tamanho do globo)
+  const TERRITORIO = 1.12 * 1.2 * Math.SQRT2; // tamanho das terras (o dobro da área anterior)
   // MODO 3D: câmera baixa, com perspectiva e horizonte (inclinacao = altura da câmera)
   const FOCO = 400; // menor = perspectiva mais forte
   const escala3d = 0.42 * zoom;
@@ -883,7 +883,7 @@ export const MundoReinos: React.FC<Props> = ({
       event.currentTarget.setPointerCapture(event.pointerId);
     }
     setSeguir(false); // arrastou: a câmera fica solta
-    const passo = (formato === "globo" ? 0.3 : 0.18) / zoom;
+    const passo = ((formato === "globo" ? 0.3 : 0.18) / zoom) * (GRAUS / 0.05); // arrasto na mesma velocidade
     const vertical = formato === "globo" ? dy : dy / Math.sin(inclinacao * rad);
     setOffset((o) => ({ x: o.x - dx * passo, y: Math.max(-80, Math.min(80, o.y + vertical * passo)) }));
     setDragStart({ x: event.clientX, y: event.clientY });
