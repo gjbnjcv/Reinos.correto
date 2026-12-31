@@ -777,9 +777,9 @@ export const MundoReinos: React.FC<Props> = ({
   const [inclinacao, setInclinacao] = useState(90);
   // GLOBO: offset.x é a longitude e offset.y a latitude que estão no centro da tela
   const rad = Math.PI / 180;
-  const RAIO = 480 * Math.sqrt(3); // globo com o triplo da superfície
-  const GRAUS = 0.05 / Math.sqrt(3); // graus por unidade do mapa (acompanha o tamanho do globo)
-  const TERRITORIO = 1.12 * 1.2 * Math.SQRT2; // tamanho das terras (o dobro da área anterior)
+  const RAIO = 480 * 3; // globo três vezes mais largo
+  const GRAUS = 0.05 / 3; // graus por unidade do mapa (acompanha o tamanho do globo)
+  const TERRITORIO = 1.12 * 1.2 * 2; // tamanho das terras (lugares duas vezes mais afastados)
   // MODO 3D: câmera baixa, com perspectiva e horizonte (inclinacao = altura da câmera)
   const FOCO = 400; // menor = perspectiva mais forte
   const escala3d = 0.42 * zoom;
@@ -860,7 +860,7 @@ export const MundoReinos: React.FC<Props> = ({
   );
 
   function changeZoom(amount: number) {
-    setZoom((current) => Math.min(14, Math.max(0.3, current * (1 + amount))));
+    setZoom((current) => Math.min(14, Math.max(0.2, current * (1 + amount))));
   }
 
   function handleWheel(event: React.WheelEvent<SVGSVGElement>) {
