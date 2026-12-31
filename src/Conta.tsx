@@ -43,6 +43,12 @@ function traduzir(erro: string) {
   return `Algo deu errado: ${erro}`;
 }
 
+// erros de digitação comuns no final do e-mail
+const CORRECOES: Record<string, string> = {
+  'gmail.con': 'gmail.com', 'gmail.co': 'gmail.com', 'gmial.com': 'gmail.com', 'gmai.com': 'gmail.com',
+  'gmail.com.br': 'gmail.com', 'hotmail.con': 'hotmail.com', 'hotmal.com': 'hotmail.com', 'outlok.com': 'outlook.com',
+};
+
 export default function Conta({ children }: { children: React.ReactNode }) {
   const [sessao, setSessao] = useState<Session | null>(null);
   const [carregando, setCarregando] = useState(!!supabase);
@@ -50,6 +56,7 @@ export default function Conta({ children }: { children: React.ReactNode }) {
   const [nome, setNome] = useState('');
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
+  const [email2, setEmail2] = useState('');
   const [aviso, setAviso] = useState('');
   const [enviando, setEnviando] = useState(false);
 
@@ -70,6 +77,7 @@ export default function Conta({ children }: { children: React.ReactNode }) {
   function mudarTela(nova: Tela) {
     setTela(nova);
     setSenha('');
+    setEmail2('');
     setAviso('');
   }
 
@@ -83,6 +91,15 @@ export default function Conta({ children }: { children: React.ReactNode }) {
         const { error } = await supabase.auth.signInWithPassword({ email, password: senha });
         if (error) throw error;
       } else if (tela === 'criar') {
+        const dominio = email.trim().toLowerCase().split('@')[1] ?? '';
+        if (CORRECOES[dominio]) {
+          setAviso(`Confira o e-mail: você quis dizer @${CORRECOES[dominio]}?`);
+          return;
+        }
+        if (email.trim().toLowerCase() !== email2.trim().toLowerCase()) {
+          setAviso('Os dois e-mails estão diferentes.');
+          return;
+        }
         const personagem = nome.trim();
         if (personagem.length < 3) {
           setAviso('O nome do personagem precisa de pelo menos 3 letras.');
@@ -102,7 +119,7 @@ export default function Conta({ children }: { children: React.ReactNode }) {
         if (error) throw error;
         if (!data.session) {
           mudarTela('entrar');
-          setAviso('Enviamos um e-mail de confirmação. Clique no link e depois entre.');
+          setAviso(`Enviamos a confirmação para ${email}. Clique no link e depois entre.`);
         }
       } else if (tela === 'recuperar') {
         const { error } = await supabase.auth.resetPasswordForEmail(email, {
@@ -163,6 +180,10 @@ export default function Conta({ children }: { children: React.ReactNode }) {
         {tela !== 'novaSenha' && (
           <input style={estiloCampo} type="email" placeholder="E-mail" aria-label="E-mail"
             autoComplete="email" value={email} required onChange={(e) => setEmail(e.target.value)} />
+        )}
+        {tela === 'criar' && (
+          <input style={estiloCampo} type="email" placeholder="Repita o e-mail" aria-label="Repita o e-mail"
+            autoComplete="off" value={email2} required onChange={(e) => setEmail2(e.target.value)} />
         )}
         {tela !== 'recuperar' && (
           <input style={estiloCampo} type="password" aria-label="Senha"
