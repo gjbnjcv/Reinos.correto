@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from './supabase';
+import Cenario from './Cenario';
 
 // Mostra a tela de conta até o jogador entrar; depois mostra o jogo.
 type Tela = 'entrar' | 'criar' | 'recuperar' | 'novaSenha';
@@ -27,7 +28,7 @@ const estiloBotao: React.CSSProperties = {
 };
 const estiloLink: React.CSSProperties = {
   background: 'none', border: 'none', color: '#d6b36a', cursor: 'pointer',
-  textDecoration: 'underline', marginTop: 12,
+  textDecoration: 'underline', marginTop: 12, textShadow: '0 0 4px #000, 0 0 8px #000',
 };
 
 // troca as mensagens do Supabase (em inglês) por português
@@ -150,9 +151,8 @@ export default function Conta({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div style={estiloFundo}>
-      <h1 style={{ color: '#d6b36a', letterSpacing: 8, margin: '0 0 20px' }}>REINOS</h1>
-      <form onSubmit={enviar} style={{ width: '100%', maxWidth: 320 }}>
+    <Cenario altura="min(40vh, 420px)">
+      <form onSubmit={enviar} style={{ width: '100%', maxWidth: 340, boxSizing: 'border-box', marginTop: 10, padding: 16, background: 'rgba(45, 26, 14, 0.92)', border: '2px solid #B08A47', borderRadius: 10 }}>
         {tela === 'entrar' || tela === 'criar' ? (
           // duas abas, para "Criar conta" ficar bem à vista
           <div style={{ display: 'flex', gap: 8, marginBottom: 14 }}>
@@ -182,7 +182,7 @@ export default function Conta({ children }: { children: React.ReactNode }) {
             minLength={tela === 'entrar' ? undefined : 8}
             value={senha} required onChange={(e) => setSenha(e.target.value)} />
         )}
-        <button type="submit" style={estiloBotao} disabled={enviando}>
+        <button type="submit" className="cn-ouro" style={estiloBotao} disabled={enviando}>
           {enviando ? 'Aguarde...' : TITULOS[tela]}
         </button>
       </form>
@@ -195,6 +195,6 @@ export default function Conta({ children }: { children: React.ReactNode }) {
       {tela === 'recuperar' && (
         <button type="button" style={estiloLink} onClick={() => mudarTela('entrar')}>Já tenho conta</button>
       )}
-    </div>
+    </Cenario>
   );
 }
