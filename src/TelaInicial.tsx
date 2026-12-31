@@ -1,4 +1,3 @@
-import React from "react";
 import imagemCastelo from "./assets/CapitalReal.png";
 
 const estrelas = Array.from({ length: 70 }, (_, i) => ({
