@@ -7,6 +7,7 @@ import { Serraria, Pedreira, Minas } from './sistemas/Coletas';
 import MundoReinos from './Mundo';
 import Bolsa from './Bolsa';
 import ColetaTela, { type DadosDaColeta } from './ColetaTela';
+import TelaInicial from './TelaInicial';
 
 // IMAGENS DOS LOCAIS
 import imagemSerraria from './assets/Serraria.jpg';
@@ -47,21 +48,13 @@ function App() {
     const personagemCarregado = carregarDados('reinos_personagem', personagemInicial);
     return { ...personagemCarregado, fadiga: 100 };
   });
-  const [inventario, setInventario] = React.useState<Inventario>(() => {
-    const salvo: Inventario = { ...carregarDados('reinos_inventario', inventarioInicial) };
-    // milho, bolo, roda, regador e pá só estão registrados: tira, uma única vez, a unidade entregue antes
-    try {
-      if (!localStorage.getItem('reinos_limpeza_registro')) {
-        ['milho', 'boloCenoura', 'roda', 'regador', 'pa'].forEach((id) => delete salvo[id]);
-        localStorage.setItem('reinos_limpeza_registro', '1');
-        localStorage.setItem('reinos_inventario', JSON.stringify(salvo));
-      }
-    } catch {
-      // sem armazenamento não há o que limpar
-    }
-    // ferramentas e bolsa: se já existirem no inventário salvo, vale o que está salvo
-    return { picareta: 1, machado: 1, bolsaPequena: 1, ...salvo };
-  });
+  const [inventario, setInventario] = React.useState<Inventario>(() => ({
+    // entregues uma vez: se já existirem no inventário salvo, vale o que está salvo
+    picareta: 1,
+    machado: 1,
+    bolsaPequena: 1,
+    ...carregarDados('reinos_inventario', inventarioInicial)
+  }));
   const [turnoColeta, setTurnoColeta] = React.useState<Serraria.TurnoColeta | null>(() =>
     carregarDados<Serraria.TurnoColeta | null>('reinos_turno_coleta', null)
   );
@@ -138,56 +131,8 @@ function App() {
 
   // PÁGINA INICIAL DO REINOS
   if (pagina === 'Inicio') {
-    return (
-    <div style={{
-       minHeight: '100vh',
-       background: '#06402B',
-       color: '#eee4ca',
-       display: 'flex',
-       flexDirection: 'column',
-       justifyContent: 'center',
-       alignItems: 'center',
-       fontFamily: 'Georgia, serif',
-       textAlign: 'center',
-                }}>
-
-       <h1 style={{
-      color: '#d6b36a',
-      fontSize: '64px',
-      letterSpacing: '12px',
-      marginBottom: '10px'
-                 }}>
-      REINOS
-     </h1>
-     <p style={{
-      color: '#c5b38e',
-      fontSize: '18px',
-      letterSpacing: '3px'
-       }}>
-      UM MUNDO DE FANTASIA MEDIEVAL
-         </p>
-
-         <button
-      onClick={() => setPagina('Mundo')}
-      style={{
-      marginTop: '45px',
-      background: '#806039',
-      color: '#fff0cf',
-      border: '1px solid #d6b36a',
-      padding: '16px 65px',
-      fontSize: '20px',
-    letterSpacing: '4px',
-    cursor: 'pointer',
-    borderRadius: '5px'
-    }}
-     >
-     ENTRAR
-    </button>
-
-    </div>
-     );
-     }
-
+    return <TelaInicial entrar={() => setPagina('Mundo')} />;
+  }
 
   // dados de cada coleta (por turno)
   const fotoDoRecurso = (nome: string) => (Imagens as unknown as Record<string, string | undefined>)[nome];
@@ -297,24 +242,7 @@ function App() {
                   </div>
                 </div>
         ),
-        Bolsa: (
-          <Bolsa
-            inventario={inventario}
-            descartar={(id, qtd) =>
-              setInventario((atual) => ({ ...atual, [id]: Math.max(0, (atual[id] ?? 0) - qtd) }))
-            }
-            consumir={(id, efeito) => {
-              if ((inventario[id] ?? 0) < 1) return;
-              setInventario((atual) => ({ ...atual, [id]: atual[id] - 1 }));
-              setPersonagem((p) => ({
-                ...p,
-                vida: Math.min(100, p.vida + (efeito.vida ?? 0)),
-                fome: Math.min(5, p.fome + (efeito.fome ?? 0)),
-                fadiga: Math.min(100, p.fadiga + (efeito.fadiga ?? 0)),
-              }));
-            }}
-          />
-        ),
+        Bolsa: <Bolsa inventario={inventario} />,
         Recursos: (
                 <>
                   <h3>Locais de Coleta</h3>
