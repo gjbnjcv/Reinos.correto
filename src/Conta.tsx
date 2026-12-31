@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from './supabase';
-import Cenario from './Cenario';
+import PainelAdmin from './Admin';
 
 // Mostra a tela de conta até o jogador entrar; depois mostra o jogo.
 type Tela = 'entrar' | 'criar' | 'recuperar' | 'novaSenha';
@@ -28,7 +28,7 @@ const estiloBotao: React.CSSProperties = {
 };
 const estiloLink: React.CSSProperties = {
   background: 'none', border: 'none', color: '#d6b36a', cursor: 'pointer',
-  textDecoration: 'underline', marginTop: 12, textShadow: '0 0 4px #000, 0 0 8px #000',
+  textDecoration: 'underline', marginTop: 12,
 };
 
 // troca as mensagens do Supabase (em inglês) por português
@@ -39,7 +39,7 @@ function traduzir(erro: string) {
   if (/not authorized/i.test(erro)) return 'Este e-mail não está autorizado a receber mensagens neste projeto de teste.';
   if (/rate limit/i.test(erro)) return 'Muitos e-mails enviados. Espere cerca de uma hora e tente de novo.';
   if (/password/i.test(erro)) return 'Senha não aceita. Use pelo menos 8 caracteres, diferente da anterior.';
-  if (/database error/i.test(erro)) return 'Não foi possível criar a conta. Tente outro nome de jogador.';
+  if (/database error/i.test(erro)) return 'Não foi possível criar o personagem. Tente outro nome.';
   return `Algo deu errado: ${erro}`;
 }
 
@@ -85,7 +85,7 @@ export default function Conta({ children }: { children: React.ReactNode }) {
       } else if (tela === 'criar') {
         const personagem = nome.trim();
         if (personagem.length < 3) {
-          setAviso('O nome de jogador precisa de pelo menos 3 letras.');
+          setAviso('O nome do personagem precisa de pelo menos 3 letras.');
           return;
         }
         const livre = await supabase.rpc('nome_disponivel', { nome: personagem });
@@ -135,6 +135,7 @@ export default function Conta({ children }: { children: React.ReactNode }) {
     return (
       <>
         {children}
+        <PainelAdmin key={sessao.user.id} />
         <button
           type="button"
           onClick={() => supabase?.auth.signOut().then(() => mudarTela('entrar'))}
@@ -151,24 +152,12 @@ export default function Conta({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <Cenario altura="min(40vh, 420px)">
-      <form onSubmit={enviar} style={{ width: '100%', maxWidth: 340, boxSizing: 'border-box', marginTop: 10, padding: 16, background: 'rgba(45, 26, 14, 0.92)', border: '2px solid #B08A47', borderRadius: 10 }}>
-        {tela === 'entrar' || tela === 'criar' ? (
-          // duas abas, para "Criar conta" ficar bem à vista
-          <div style={{ display: 'flex', gap: 8, marginBottom: 14 }}>
-            {(['entrar', 'criar'] as const).map((aba) => (
-              <button key={aba} type="button" aria-pressed={tela === aba} onClick={() => mudarTela(aba)}
-                style={{ ...estiloBotao, background: tela === aba ? '#806039' : 'transparent' }}>
-                {TITULOS[aba]}
-              </button>
-            ))}
-          </div>
-        ) : (
-          <h2 style={{ fontSize: 20 }}>{TITULOS[tela]}</h2>
-        )}
+    <div style={estiloFundo}>
+      <h1 style={{ color: '#d6b36a', letterSpacing: 8, margin: '0 0 20px' }}>REINOS</h1>
+      <form onSubmit={enviar} style={{ width: '100%', maxWidth: 320 }}>
+        <h2 style={{ fontSize: 20 }}>{TITULOS[tela]}</h2>
         {tela === 'criar' && (
-          <input style={estiloCampo} placeholder="Nome de jogador (3 a 20 letras)" aria-label="Nome de jogador"
-            minLength={3} autoComplete="nickname"
+          <input style={estiloCampo} placeholder="Nome do personagem" aria-label="Nome do personagem"
             value={nome} maxLength={20} required onChange={(e) => setNome(e.target.value)} />
         )}
         {tela !== 'novaSenha' && (
@@ -182,19 +171,20 @@ export default function Conta({ children }: { children: React.ReactNode }) {
             minLength={tela === 'entrar' ? undefined : 8}
             value={senha} required onChange={(e) => setSenha(e.target.value)} />
         )}
-        <button type="submit" className="cn-ouro" style={estiloBotao} disabled={enviando}>
+        <button type="submit" style={estiloBotao} disabled={enviando}>
           {enviando ? 'Aguarde...' : TITULOS[tela]}
         </button>
       </form>
       <p aria-live="polite" style={{ maxWidth: 320 }}>{aviso}</p>
       {tela === 'entrar' && (
         <>
+          <button type="button" style={estiloLink} onClick={() => mudarTela('criar')}>Criar conta</button>
           <button type="button" style={estiloLink} onClick={() => mudarTela('recuperar')}>Esqueci a senha</button>
         </>
       )}
-      {tela === 'recuperar' && (
+      {(tela === 'criar' || tela === 'recuperar') && (
         <button type="button" style={estiloLink} onClick={() => mudarTela('entrar')}>Já tenho conta</button>
       )}
-    </Cenario>
+    </div>
   );
 }

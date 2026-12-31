@@ -6,6 +6,7 @@ import type { Inventario } from './sistemas/Inventário';
 import { Serraria, Pedreira, Minas } from './sistemas/Coletas';
 import MundoReinos from './Mundo';
 import Bolsa from './Bolsa';
+import { useInventarioNaNuvem } from './sistemas/nuvem';
 import ColetaTela, { type DadosDaColeta } from './ColetaTela';
 import TelaInicial from './TelaInicial';
 
@@ -63,6 +64,7 @@ function App() {
     // ferramentas e bolsa: se já existirem no inventário salvo, vale o que está salvo
     return { picareta: 1, machado: 1, bolsaPequena: 1, ...salvo };
   });
+  useInventarioNaNuvem(inventario, setInventario);
   const [turnoColeta, setTurnoColeta] = React.useState<Serraria.TurnoColeta | null>(() =>
     carregarDados<Serraria.TurnoColeta | null>('reinos_turno_coleta', null)
   );
