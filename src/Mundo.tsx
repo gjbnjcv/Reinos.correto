@@ -716,6 +716,89 @@ const CONSTRUCOES_DA_CAPITAL: [string, string][] = [
   ["Guilda dos Ofícios", "Reúne os artesãos e seus ofícios."],
 ];
 
+// inclinação automática: de longe olha de cima (globo); de perto deita a câmera (3D)
+const inclinacaoDoZoom = (zoom: number) => Math.round(Math.max(0, Math.min(1, (zoom - 0.6) / 1.8)) * 55);
+
+// "x,y x,y ..." com pontos extras nas retas compridas, para curvarem junto com o globo
+function adensar(pontos: string) {
+  const p = pontos.trim().split(/\s+/).map((par) => par.split(",").map(Number));
+  return p
+    .flatMap(([x, y], i) => {
+      const [px, py] = p[(i + 1) % p.length];
+      const partes = Math.max(1, Math.ceil(Math.hypot(px - x, py - y) / 15));
+      return Array.from({ length: partes }, (_, j) => `${x + ((px - x) * j) / partes},${y + ((py - y) * j) / partes}`);
+    })
+    .join(" ");
+}
+
+// alavanca: empurrar para os lados gira, para cima e para baixo inclina
+function Alavanca({ aoMover }: { aoMover: (giro: number, inclinacao: number) => void }) {
+  const [pino, setPino] = useState({ x: 0, y: 0 });
+  const [segurando, setSegurando] = useState(false);
+  const [ajuda, setAjuda] = useState(false);
+  const atual = useRef({ x: 0, y: 0, aoMover });
+  atual.current.aoMover = aoMover;
+  useEffect(() => {
+    if (!segurando) return;
+    const relogio = setInterval(() => {
+      const { x, y, aoMover } = atual.current;
+      if (x || y) aoMover((x / 18) * 3, (-y / 18) * 1.5);
+    }, 30);
+    return () => clearInterval(relogio);
+  }, [segurando]);
+  function empurrar(e: React.PointerEvent<HTMLButtonElement>) {
+    const caixa = e.currentTarget.getBoundingClientRect();
+    let x = e.clientX - caixa.left - caixa.width / 2;
+    let y = e.clientY - caixa.top - caixa.height / 2;
+    const d = Math.hypot(x, y);
+    if (d > 18) { x = (x / d) * 18; y = (y / d) * 18; }
+    atual.current.x = x;
+    atual.current.y = y;
+    setPino({ x, y });
+  }
+  function soltar() {
+    atual.current.x = 0;
+    atual.current.y = 0;
+    setPino({ x: 0, y: 0 });
+    setSegurando(false);
+  }
+  return (
+    <div style={{ position: "relative" }} onPointerEnter={() => setAjuda(true)} onPointerLeave={() => setAjuda(false)}>
+      <button
+        type="button"
+        aria-label="Alavanca: girar e inclinar o mapa"
+        onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); setSegurando(true); empurrar(e); }}
+        onPointerMove={(e) => { if (segurando) empurrar(e); }}
+        onPointerUp={soltar}
+        onPointerCancel={soltar}
+        onFocus={() => setAjuda(true)}
+        onBlur={() => setAjuda(false)}
+        onKeyDown={(e) => {
+          const passo: Record<string, [number, number]> = { ArrowLeft: [-6, 0], ArrowRight: [6, 0], ArrowUp: [0, 4], ArrowDown: [0, -4] };
+          const p = passo[e.key];
+          if (!p) return;
+          e.preventDefault();
+          aoMover(p[0], p[1]);
+        }}
+        style={{ width: 56, height: 56, borderRadius: "50%", border: "2px solid #B08A47", background: "#2D1A0E", cursor: "pointer", position: "relative", touchAction: "none", padding: 0 }}
+      >
+        <span style={{ position: "absolute", left: 14 + pino.x, top: 14 + pino.y, width: 24, height: 24, borderRadius: "50%", background: "radial-gradient(circle at 35% 30%, #FFF0CF, #D4AF6A 55%, #8E6A3A)", pointerEvents: "none" }} />
+      </button>
+      {ajuda && !segurando && (
+        <div role="tooltip" style={{ position: "absolute", left: 72, top: 0, width: 230, padding: "10px 12px", borderRadius: 10, background: "#4B2B15", border: "1px solid #B08A47", color: "#F3DFB6", fontFamily: "Georgia, serif", fontSize: 13, lineHeight: 1.45, pointerEvents: "none", textAlign: "left" }}>
+          <strong style={{ color: "#FFE7A8" }}>Comandos do mapa</strong>
+          <ul style={{ margin: "6px 0 0", paddingLeft: 16 }}>
+            <li>Arrastar: mover o mapa</li>
+            <li>Roda do mouse ou clique duplo: zoom</li>
+            <li>Botão direito, Ctrl, Shift, Alt ou botão da roda + arrastar: girar e inclinar</li>
+            <li>Alavanca: empurre para girar e inclinar; depois de clicar nela, use as setas</li>
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export const MundoReinos: React.FC<Props> = ({
   onSelectRegiao,
   regiaoSelecionadaId,
@@ -733,6 +816,7 @@ export const MundoReinos: React.FC<Props> = ({
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const [dragging, setDragging] = useState(false);
   const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
+  const girando = useRef(false);
   const [painelRegiao, setPainelRegiao] = useState<RegiaoInfo | null>(null);
   const [painelDucado, setPainelDucado] = useState<{ nome: string; regiao: string } | null>(null);
   const [menuAberto, setMenuAberto]= useState(true);
@@ -772,73 +856,97 @@ export const MundoReinos: React.FC<Props> = ({
   const estaNoDestino = !!destino && mesmoLugar(local, destino);
   const [capitalAberta, setCapitalAberta] = useState<{ nome: string; regiao: string } | null>(null);
   const [modo, setModo] = useState<"politico" | "recursos">("politico");
-  const [formato, setFormato] = useState<"globo" | "plano" | "3d">("globo");
-  const [seguir, setSeguir] = useState(true); // no 3D, a câmera acompanha o boneco
-  const [inclinacao, setInclinacao] = useState(90);
-  // GLOBO: offset.x é a longitude e offset.y a latitude que estão no centro da tela
+  const [seguir, setSeguir] = useState(true); // a câmera acompanha o boneco
+  const [rumo, setRumo] = useState(0); // para onde a câmera olha: 0 = norte
+  const [inclinacaoManual, setInclinacao] = useState<number | null>(null); // null = automática, pelo zoom
+  // CÂMERA ÚNICA: um globo visto em perspectiva. De longe aparece o planeta; ao aproximar, vira 3D.
+  // offset.x é a longitude e offset.y a latitude que estão no centro da tela
   const rad = Math.PI / 180;
   const RAIO = 480 * 3; // globo três vezes mais largo
   const GRAUS = 0.05 / 3; // graus por unidade do mapa (acompanha o tamanho do globo)
   const TERRITORIO = 1.12 * 1.2 * 2; // tamanho das terras (lugares duas vezes mais afastados)
-  // MODO 3D: câmera baixa, com perspectiva e horizonte (inclinacao = altura da câmera)
-  const FOCO = 400; // menor = perspectiva mais forte
-  const escala3d = 0.42 * zoom;
-  const CENTRO_Y = 400; // o boneco fica um pouco abaixo do meio, para sobrar céu
-  const horizonte = CENTRO_Y - FOCO * Math.tan(inclinacao * rad);
-  function projetar(mx: number, my: number): [number, number, number] {
-    const x = 500 + (mx - 500) * TERRITORIO;
-    const y = 350 + (my - 350) * TERRITORIO;
-    if (formato === "3d") {
-      const u = x - 500 - offset.x / GRAUS;
-      const v = y - 350 + offset.y / GRAUS; // positivo = mais perto de quem olha
-      const distancia = FOCO / escala3d;
-      const perto = distancia / Math.max(distancia * 0.15, distancia - v * Math.cos(inclinacao * rad));
-      return [500 + u * escala3d * perto, CENTRO_Y + v * Math.sin(inclinacao * rad) * escala3d * perto, perto];
-    }
-    if (formato === "plano") {
-      const ux = (x - 500 - offset.x / GRAUS) * 0.42;
-      const uy = (y - 350 + offset.y / GRAUS) * 0.42;
-      return [500 + ux, 350 + uy * Math.sin(inclinacao * rad), 1];
-    }
-    const lon = ((x - 500) * GRAUS - offset.x) * rad;
-    const lat = Math.max(-90, Math.min(90, (350 - y) * GRAUS)) * rad;
-    // inclinar = olhar o globo de um ponto mais ao sul
-    const lat0 = (offset.y - (90 - inclinacao)) * rad;
-    let px = Math.cos(lat) * Math.sin(lon);
-    let py = Math.cos(lat0) * Math.sin(lat) - Math.sin(lat0) * Math.cos(lat) * Math.cos(lon);
-    const z = Math.sin(lat0) * Math.sin(lat) + Math.cos(lat0) * Math.cos(lat) * Math.cos(lon);
-    if (z < 0) {
-      // o que está do outro lado fica preso no horizonte
-      const n = Math.hypot(px, py) || 1;
-      px /= n;
-      py /= n;
-    }
-    return [500 + RAIO * px, 350 - RAIO * py, z];
+  const FOCO = 1100; // menor = perspectiva mais forte
+  // 0 = vista de cima; ao afastar, endireita para o planeta ficar no meio da tela
+  const inclinacao = (inclinacaoManual ?? inclinacaoDoZoom(zoom)) * Math.max(0, Math.min(1, (zoom - 0.3) / 0.7));
+  const DIST = FOCO / zoom; // distância da câmera até o centro da tela
+  const CENTRO_Y = 350 + 50 * Math.min(1, inclinacao / 55); // desce um pouco para sobrar céu
+  const sI = Math.sin(inclinacao * rad), cI = Math.cos(inclinacao * rad);
+  const sR = Math.sin(rumo * rad), cR = Math.cos(rumo * rad);
+  const sL = Math.sin(offset.y * rad), cL = Math.cos(offset.y * rad);
+  // direção do centro do globo até a câmera
+  const DC = Math.hypot(DIST * sI, DIST * cI + RAIO);
+  const cam = [0, (-DIST * sI) / DC, (DIST * cI + RAIO) / DC];
+  const limite = RAIO / DC; // abaixo disso o ponto está atrás do horizonte
+  // ponto da esfera (leste, norte, cima) para a tela
+  function naTela(e: number, n: number, c: number): [number, number, number] {
+    const altura = RAIO * (c - 1);
+    const fundura = RAIO * n * sI - altura * cI + DIST;
+    const f = FOCO / Math.max(DIST * 0.15, fundura);
+    return [500 + RAIO * e * f, CENTRO_Y - (RAIO * n * cI + altura * sI) * f, fundura];
   }
+  // devolve [x na tela, y na tela, escala pela distância (0 = escondido)]
+  function projetar(mx: number, my: number): [number, number, number] {
+    const lon = ((500 + (mx - 500) * TERRITORIO - 500) * GRAUS - offset.x) * rad;
+    const lat = Math.max(-90, Math.min(90, -(my - 350) * TERRITORIO * GRAUS)) * rad;
+    const leste = Math.cos(lat) * Math.sin(lon);
+    const norte = cL * Math.sin(lat) - sL * Math.cos(lat) * Math.cos(lon);
+    let c = sL * Math.sin(lat) + cL * Math.cos(lat) * Math.cos(lon);
+    let e = leste * cR - norte * sR;
+    let n = leste * sR + norte * cR;
+    const frente = n * cam[1] + c * cam[2];
+    const visivel = frente > limite;
+    if (!visivel) {
+      // o que está atrás fica preso no horizonte
+      const pn = n - frente * cam[1];
+      const pc = c - frente * cam[2];
+      const k = Math.sqrt(1 - limite * limite) / (Math.hypot(e, pn, pc) || 1);
+      e *= k;
+      n = limite * cam[1] + pn * k;
+      c = limite * cam[2] + pc * k;
+    }
+    const [sx, sy, fundura] = naTela(e, n, c);
+    return [sx, sy, visivel && fundura > DIST * 0.3 ? DIST / fundura : 0];
+  }
+  // contorno do planeta (o horizonte), como aparece na tela
+  const horizonteDoGlobo = Array.from({ length: 180 }, (_, i) => {
+    const t = (i / 180) * Math.PI * 2;
+    const r = Math.sqrt(1 - limite * limite);
+    const [sx, sy] = naTela(
+      r * Math.sin(t),
+      limite * cam[1] + r * Math.cos(t) * cam[2],
+      limite * cam[2] - r * Math.cos(t) * cam[1]
+    );
+    return [sx, sy];
+  });
+  const DISCO = "M" + horizonteDoGlobo.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" L") + " Z";
+  const HORIZONTE_Y = horizonteDoGlobo[0][1];
+  const perto = Math.max(0, Math.min(1, (zoom - 0.5) / 1.2)); // 0 = no espaço, 1 = com céu
   // curva um caminho ou lista de pontos; some se estiver todo do outro lado
   function G(d: string) {
     let visivel = false;
+    // lista de pontos (sem letras): acrescenta pontos no meio das retas compridas
+    if (!/[A-Za-z]/.test(d)) d = adensar(d);
     const curvo = d.replace(/(-?[\d.]+)([ ,])(-?[\d.]+)/g, (_, x, sep, y) => {
-      const [sx, sy, z] = projetar(Number(x), Number(y));
-      if (z > 0) visivel = true;
+      const [sx, sy, k] = projetar(Number(x), Number(y));
+      if (k > 0) visivel = true;
       return `${sx.toFixed(1)}${sep}${sy.toFixed(1)}`;
     });
     return visivel ? curvo : "";
   }
-  // posiciona um objeto em pé, menor perto da borda
+  // posiciona um objeto em pé, menor quando está longe
   function T(x: number, y: number) {
-    const [sx, sy, z] = projetar(x, y);
-    if (formato === "3d") {
-      // muito longe some; muito perto não passa de um tamanho máximo
-      return z > 0.3 ? `translate(${sx} ${sy}) scale(${escala3d * Math.min(1.5, Math.max(0.5, z))})` : "scale(0)";
-    }
-    return z > 0.08 ? `translate(${sx} ${sy}) scale(${0.42 * (0.35 + 0.65 * z)})` : "scale(0)";
+    const [sx, sy, k] = projetar(x, y);
+    return k > 0 ? `translate(${sx} ${sy}) scale(${0.42 * zoom * Math.min(1.5, Math.max(0.35, k))})` : "scale(0)";
   }
-  // o que fica deitado no chão (círculos das capitais, manchas) é achatado no 3D
+  // o que fica deitado no chão (manchas, marcas): acompanha o giro e a inclinação
   function Chao(x: number, y: number) {
-    if (formato !== "3d") return T(x, y);
-    const [sx, sy, z] = projetar(x, y);
-    return z > 0.3 ? `translate(${sx} ${sy}) scale(${escala3d * z} ${escala3d * z * Math.sin(inclinacao * rad)})` : "scale(0)";
+    const [sx, sy, k] = projetar(x, y);
+    if (k <= 0) return "scale(0)";
+    const passo = 4;
+    const [ax, ay] = projetar(x + passo, y);
+    const [bx, by] = projetar(x, y + passo);
+    const m = 0.42 / (passo * TERRITORIO);
+    return `matrix(${(ax - sx) * m} ${(ay - sy) * m} ${(bx - sx) * m} ${(by - sy) * m} ${sx} ${sy})`;
   }
   const fundo = (x: number, y: number) => projetar(x, y)[1];
   // leva a câmera até o boneco
@@ -846,8 +954,13 @@ export const MundoReinos: React.FC<Props> = ({
     setOffset({ x: (local.x - 500) * TERRITORIO * GRAUS, y: -(local.y - 350) * TERRITORIO * GRAUS });
   }
   useEffect(() => {
-    if (formato === "3d" && seguir) centralizar();
-  }, [formato, seguir, local.x, local.y]);
+    if (seguir) centralizar();
+  }, [seguir, local.x, local.y]);
+  // gira e inclina a câmera (alavanca, teclado e arrastar com o botão direito)
+  function girar(graus: number, mais: number) {
+    setRumo((r) => (r + graus + 360) % 360);
+    if (mais) setInclinacao((i) => Math.min(70, Math.max(0, (i ?? inclinacaoDoZoom(zoom)) + mais)));
+  }
   const svgRef = useRef<SVGSVGElement | null>(null);
 
   const detalhes = zoom >= 0.9; // abaixo disso, só a terra
@@ -869,7 +982,9 @@ export const MundoReinos: React.FC<Props> = ({
   }
 
   function startDrag(event: React.PointerEvent<SVGSVGElement>) {
-    if (event.button !== 0) return;
+    if (event.button > 2) return;
+    // botão direito, roda, ctrl, shift ou alt: em vez de mover, gira e inclina
+    girando.current = event.button !== 0 || event.ctrlKey || event.shiftKey || event.altKey || event.metaKey;
     setDragging(true);
     setDragStart({ x: event.clientX, y: event.clientY });
   }
@@ -882,11 +997,23 @@ export const MundoReinos: React.FC<Props> = ({
       if (Math.hypot(dx, dy) < 5) return;
       event.currentTarget.setPointerCapture(event.pointerId);
     }
-    setSeguir(false); // arrastou: a câmera fica solta
-    const passo = ((formato === "globo" ? 0.3 : 0.18) / zoom) * (GRAUS / 0.05); // arrasto na mesma velocidade
-    const vertical = formato === "globo" ? dy : dy / Math.sin(inclinacao * rad);
-    setOffset((o) => ({ x: o.x - dx * passo, y: Math.max(-80, Math.min(80, o.y + vertical * passo)) }));
     setDragStart({ x: event.clientX, y: event.clientY });
+    if (girando.current) {
+      girar(dx * 0.4, -dy * 0.3);
+      return;
+    }
+    setSeguir(false); // arrastou: a câmera fica solta
+    const caixa = event.currentTarget.getBoundingClientRect();
+    const porPixel = 1 / Math.max(caixa.width / 1000, caixa.height / 700) / zoom;
+    const direita = -dx * porPixel;
+    const adiante = (dy * porPixel) / Math.max(0.4, cI);
+    const leste = direita * cR + adiante * sR;
+    const norte = -direita * sR + adiante * cR;
+    const grausPorUnidade = 1 / (RAIO * rad);
+    setOffset((o) => ({
+      x: o.x + (leste * grausPorUnidade) / Math.max(0.2, Math.cos(o.y * rad)),
+      y: Math.max(-80, Math.min(80, o.y + norte * grausPorUnidade)),
+    }));
   }
 
   function endDrag() {
@@ -990,49 +1117,12 @@ export const MundoReinos: React.FC<Props> = ({
           {erroSaldo && <span role="alert" style={{ color: "#E8A08A", fontSize: 12 }}>{erroSaldo}</span>}
         </span>
         </header>
-      {/* ÂNGULO E MAR */}
-      <div
-        style={{
-          position: 'absolute', right: 12, top: 188, zIndex: 25, width: 160, padding: 10,
-          background: 'rgba(59, 35, 19, 0.92)', border: '1px solid #D4AF6A', borderRadius: 8,
-          color: '#F3DFB6', fontFamily: 'Georgia, serif', fontSize: 13,
-        }}
-      >
-        <div style={{ display: 'flex', gap: 4, marginBottom: 6 }}>
-          {([['globo', 'Globo'], ['plano', 'Reto'], ['3d', '3D']] as const).map(([valor, nome]) => (
-            <button
-              key={valor}
-              type="button"
-              onClick={() => {
-                setFormato(valor);
-                setInclinacao(valor === '3d' ? 30 : 90); // globo e reto começam sem inclinação
-                if (valor === '3d') {
-                  setSeguir(true);
-                  setZoom(2.4);
-                }
-              }}
-              style={{
-                flex: 1, padding: '6px 2px', borderRadius: 6, cursor: 'pointer', fontSize: 12,
-                border: '1px solid #D4AF6A', color: '#F3DFB6',
-                background: formato === valor ? '#873D2B' : '#3B2313',
-              }}
-            >
-              {nome}
-            </button>
-          ))}
-        </div>
-        <label>
-          Inclinação: {inclinacao}°
-          <input type="range" min={20} max={formato === '3d' ? 60 : 90} step={5} value={inclinacao} style={{ width: '100%' }}
-            onChange={(e) => setInclinacao(Number(e.target.value))} />
-        </label>
-        {formato === '3d' && (
-          <button type="button" aria-pressed={seguir} onClick={() => { setSeguir(true); centralizar(); }}
-            style={{ width: '100%', marginTop: 4, padding: 6, borderRadius: 6, cursor: 'pointer', fontSize: 12, border: '1px solid #D4AF6A', color: '#F3DFB6', background: seguir ? '#873D2B' : '#3B2313' }}>
-            📍 {seguir ? 'Seguindo o boneco' : 'Voltar ao boneco'}
-          </button>
-        )}
-      </div>
+      {!seguir && (
+        <button type="button" onClick={() => { setSeguir(true); centralizar(); }}
+          style={{ position: 'absolute', right: 12, top: 188, zIndex: 25, padding: '8px 12px', borderRadius: 8, cursor: 'pointer', fontSize: 12, fontFamily: 'Georgia, serif', border: '1px solid #D4AF6A', color: '#F3DFB6', background: '#3B2313' }}>
+          📍 Voltar ao boneco
+        </button>
+      )}
 
       {/* ROSA DOS VENTOS */}
       <svg
@@ -1041,10 +1131,12 @@ export const MundoReinos: React.FC<Props> = ({
         style={{ position: 'absolute', left: 12, bottom: 64, width: 84, height: 84, zIndex: 20, pointerEvents: 'none' }}
       >
         <circle r="31" fill="rgba(59, 35, 19, 0.85)" stroke="#D4AF6A" strokeWidth="1.5" />
+        <g transform={`rotate(${-rumo})`}>
         <path d="M-20 -20 L0 -5 L20 -20 L5 0 L20 20 L0 5 L-20 20 L-5 0 Z" fill="#9C7A45" />
         <path d="M0 -36 L7 -7 L36 0 L7 7 L0 36 L-7 7 L-36 0 L-7 -7 Z" fill="#F3DFB6" stroke="#3B2313" />
         <path d="M0 -36 L7 -7 L0 0 Z M36 0 L7 7 L0 0 Z M0 36 L-7 7 L0 0 Z M-36 0 L-7 -7 L0 0 Z" fill="#B08A47" />
-        {[['N', 0, -40], ['L', 44, 4], ['S', 0, 49], ['O', -44, 4]].map(([letra, x, y]) => (
+        </g>
+        {([['N', 0], ['L', 90], ['S', 180], ['O', 270]] as const).map(([letra, graus]) => [letra, 43 * Math.sin((graus - rumo) * rad), 4 - 43 * Math.cos((graus - rumo) * rad)] as const).map(([letra, x, y]) => (
           <text key={letra} x={x} y={y} textAnchor="middle" fontSize="11" fontWeight="bold" fontFamily="Georgia, serif" fill="#FFE7A8">
             {letra}
           </text>
@@ -1060,15 +1152,10 @@ export const MundoReinos: React.FC<Props> = ({
           style={{ background: '#3B2313', color: '#F3DFB6', border: '1px solid #D4AF6A', borderRadius: 6, minWidth: 40, height: 40, fontSize: 20, cursor: 'pointer' }}
           onClick={() => {
             setZoom(1);
-            if (formato === '3d') {
-              setZoom(2.4);
-              setInclinacao(30);
-              setSeguir(true);
-              centralizar();
-              return;
-            }
-            setOffset({ x: 0, y: 0 });
-            setInclinacao(90);
+            setRumo(0);
+            setInclinacao(null);
+            setSeguir(true);
+            centralizar();
           }}
           aria-label="Redefinir visão"
         >
@@ -1088,6 +1175,8 @@ export const MundoReinos: React.FC<Props> = ({
           onPointerUp={endDrag}
           onPointerCancel={endDrag}
           onPointerLeave={endDrag}
+          onDoubleClick={() => changeZoom(0.5)}
+          onContextMenu={(e) => e.preventDefault()}
           style={{ width: "100%", height: "100%", userSelect: "none", touchAction: "none", cursor: dragging ? "grabbing" : "grab" }}
         >
           <defs>
@@ -1163,7 +1252,7 @@ export const MundoReinos: React.FC<Props> = ({
             </filter>
           </defs>
 
-          <g transform={formato === "3d" ? undefined : `translate(500 350) scale(${zoom}) translate(-500 -350)`}>
+          <g>
             <pattern id="ondas" width="34" height="18" patternUnits="userSpaceOnUse">
               <path d="M3 6 q4 -3 7 0 t7 0 M20 14 q3 -2 6 0 t6 0" fill="none" stroke="#8FB9C6" strokeWidth="0.4" opacity="0.45" />
             </pattern>
@@ -1171,34 +1260,18 @@ export const MundoReinos: React.FC<Props> = ({
               <stop offset="55%" stopColor="#000" stopOpacity="0" />
               <stop offset="100%" stopColor="#000" stopOpacity="0.55" />
             </radialGradient>
-            {formato === "3d" ? (
-              <>
-                {/* céu de fim de tarde e mar até o horizonte */}
-                <linearGradient id="ceu" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0" stopColor="#4D4F74" />
-                  <stop offset="0.55" stopColor="#8B6A86" />
-                  <stop offset="0.85" stopColor="#D98D5F" />
-                  <stop offset="1" stopColor="#D9C3A0" />
-                </linearGradient>
-                <rect x="-500" y={horizonte - 320} width="2000" height="320" fill="url(#ceu)" />
-                <rect x="-500" y={horizonte - 700} width="2000" height="381" fill="#4D4F74" />
-                <rect x="-500" y={horizonte} width="2000" height="1500" fill="#2F6079" />
-                <rect x="-500" y={horizonte} width="2000" height="1500" fill="url(#ondas)" />
-              </>
-            ) : formato === "globo" ? (
-              <>
-                <circle cx="500" cy="350" r={RAIO + 7} fill="#8FC3C6" opacity="0.25" />
-                <circle cx="500" cy="350" r={RAIO} fill="#2F6079" stroke="#8FB9C6" />
-                <circle cx="500" cy="350" r={RAIO} fill="url(#ondas)" />
-              </>
-            ) : (
-              true && (
-                <>
-                  <rect x="-2000" y="-2000" width="5000" height="4700" fill="#2F6079" />
-                  <rect x="-2000" y="-2000" width="5000" height="4700" fill="url(#ondas)" />
-                </>
-              )
-            )}
+            {/* céu de fim de tarde aparece conforme se aproxima */}
+            <linearGradient id="ceu" x1="0" y1={HORIZONTE_Y - 300} x2="0" y2={HORIZONTE_Y + 60} gradientUnits="userSpaceOnUse">
+              <stop offset="0" stopColor="#4D4F74" />
+              <stop offset="0.55" stopColor="#8B6A86" />
+              <stop offset="0.82" stopColor="#D98D5F" />
+              <stop offset="1" stopColor="#D9C3A0" />
+            </linearGradient>
+            <rect x="-500" y="-500" width="2000" height="1700" fill="url(#ceu)" opacity={perto} />
+            {/* o planeta */}
+            <path d={DISCO} fill="none" stroke="#8FC3C6" strokeWidth="14" opacity={0.3 * (1 - perto)} />
+            <path d={DISCO} fill="#2F6079" stroke="#8FB9C6" />
+            <path d={DISCO} fill="url(#ondas)" />
             <g>
             {/* Pontes de terra (o litoral dos continentes cobre as pontas) */}
             {PONTES_DESENHADAS.map((p) => (
@@ -1212,7 +1285,7 @@ export const MundoReinos: React.FC<Props> = ({
             {/* Outros continentes */}
             {OUTROS_CONTINENTES.map((c) => (
               <g key={c.nome}>
-                <path d={G(c.d)} fill="none" stroke="#8FC3C6" strokeWidth="20.7" opacity="0.3" />
+                <path d={G(c.d)} fill="none" stroke="#8FC3C6" strokeWidth={20.7 * Math.min(1.6, Math.max(0.25, zoom))} opacity="0.3" />
                 <path d={G(c.d)} fill="url(#grama)" stroke="#1E1B18" strokeWidth="2.2" />
               </g>
             ))}
@@ -1392,8 +1465,8 @@ export const MundoReinos: React.FC<Props> = ({
             {/* Águas rasas em volta da costa */}
             {true && (
               <g fill="none" stroke="#8FC3C6" strokeLinejoin="round">
-                <path d={G(CONTORNO_EXTERNO)} strokeWidth="20.7" opacity="0.18" />
-                <path d={G(CONTORNO_EXTERNO)} strokeWidth="10.8" opacity="0.35" />
+                <path d={G(CONTORNO_EXTERNO)} strokeWidth={20.7 * Math.min(1.6, Math.max(0.25, zoom))} opacity="0.18" />
+                <path d={G(CONTORNO_EXTERNO)} strokeWidth={10.8 * Math.min(1.6, Math.max(0.25, zoom))} opacity="0.35" />
               </g>
             )}
 
@@ -1644,15 +1717,11 @@ export const MundoReinos: React.FC<Props> = ({
             <path d={G(CONTORNO_EXTERNO)} fill="none" stroke="#1E1B18" strokeWidth="2.2" strokeLinejoin="round" />
             </>
             )}
-            {formato === "3d" && (
-              <g style={{ pointerEvents: "none" }}>
-                <linearGradient id="nevoa" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0" stopColor="#D9C3A0" stopOpacity="0.95" />
-                  <stop offset="1" stopColor="#D9C3A0" stopOpacity="0" />
-                </linearGradient>
-                <rect x="-500" y={horizonte - 1} width="2000" height="110" fill="url(#nevoa)" />
-              </g>
-            )}
+            {/* névoa no horizonte */}
+            <g fill="none" stroke="#D9C3A0" style={{ pointerEvents: "none" }} opacity={perto}>
+              <path d={DISCO} strokeWidth="60" opacity="0.18" />
+              <path d={DISCO} strokeWidth="22" opacity="0.35" />
+            </g>
 
             {/* Boneco de viagem, no lugar onde o jogador está */}
             {rota && <LinhaDaRota d={G(caminhoDaRota(local, rota.destino))} />}
@@ -1803,6 +1872,7 @@ export const MundoReinos: React.FC<Props> = ({
         fontSize: "10px",
              }}
              >
+         <Alavanca aoMover={girar} />
          <button
         type="button"
         onClick={() => setMenuAberto((atual) => !atual)}
