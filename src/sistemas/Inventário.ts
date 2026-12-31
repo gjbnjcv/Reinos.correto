@@ -71,8 +71,8 @@ export const PESOS_ITENS = {
 
                                                   // INVENTÁRIO INICIAL
                                                   export const inventarioInicial: Inventario = {
-                                                    madeira: 0,
-                                                    pedra: 0,
+                                                    madeira: 5,
+                                                    pedra: 2,
                                                       trigo: 0,
                                                         cenoura: 0,
                                                           tomate: 0,
