@@ -1252,7 +1252,7 @@ export const MundoReinos: React.FC<Props> = ({
                         </clipPath>
                         <mask id={`fora-${reino}`} maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="700">
                           <rect width="1000" height="700" fill="white" />
-                          <circle transform={Chao(capital.x, capital.y)} r={capital.raio} fill="black" />
+                          <circle transform={T(capital.x, capital.y)} r={capital.raio} fill="black" />
                         </mask>
                         <g clipPath={`url(#reino-${reino})`} mask={`url(#fora-${reino})`}>
                           {ducados.map((d) => (
@@ -1271,7 +1271,7 @@ export const MundoReinos: React.FC<Props> = ({
                           ))}
                         </g>
                         <circle
-                          transform={Chao(capital.x, capital.y)}
+                          transform={T(capital.x, capital.y)}
                           r={capital.raio}
                           fill={painelDucado?.nome === capital.nome ? "rgba(212,175,106,0.45)" : "transparent"}
                           stroke="#FFD97A"
@@ -1294,28 +1294,34 @@ export const MundoReinos: React.FC<Props> = ({
                   ASTRAL.divididos.flatMap(({ reino, capital, ducados }) =>
                     [{ ...capital, regional: true }, ...ducados.map((d) => ({ ...d, regional: false }))].sort((a, b) => fundo(a.x, a.y) - fundo(b.x, b.y)).map((t) => (
                       <g key={t.nome} transform={T(t.x, t.y)}>
+                        {/* o castelo da capital encolhe se o círculo for menor, e Thoria (com o rochedo) é centralizada */}
+                        <g transform={t.nome === "Capital Thoria" ? "scale(0.9) translate(0 11)" : "raio" in t ? `scale(${Math.min(1, (t as { raio: number }).raio / 44)})` : undefined}>
                         {/* Thoria fica no alto de um rochedo baixo, que cabe no círculo da capital */}
                         {t.nome === "Capital Thoria" && (
                           <g>
                               {/* o topo tem o formato hexagonal da base da imagem CapitalReal */}
-                              <ellipse cx="2" cy="25" rx="29" ry="6" fill="#1d2415" opacity="0.45" />
-                              <path d="M-34 4 L-14 16.5 L14 16.5 L34 4 L32 15 L15 27 Q0 30 -15 27 L-32 15 Z" fill="#8B8170" stroke="#2B2723" strokeWidth="1.2" strokeLinejoin="round" />
-                              <path d="M14 16.5 L34 4 L32 15 L15 27 Z" fill="#5E5546" />
-                              <path d="M-26 10 L-24 18 M-14 17 L-16 23 L-12 28 M1 18 L-1 25 M13 18 L15 24" fill="none" stroke="#3E362B" strokeWidth="0.8" />
+                              {/* barranco: alarga para baixo e termina no chão, com mato e pedras no pé */}
+                              <path d="M-38 10 L-30 4 L30 4 L40 13 L31 24 L20 30 L0 32 L-19 29 L-31 22 Z" fill="#1d2415" opacity="0.35" />
+                              <path d="M-34 4 L-14 16.5 L14 16.5 L34 4 L37 11 L29 20 L18 27 Q0 31 -18 27 L-29 20 L-37 11 Z" fill="#8B8170" />
+                              <path d="M14 16.5 L34 4 L37 11 L29 20 L18 27 Z" fill="#5E5546" />
+                              <path d="M-26 10 L-28 19 M-14 17 L-17 24 L-15 27 M1 18 L-1 26 M13 18 L17 26 M27 10 L31 17" fill="none" stroke="#3E362B" strokeWidth="0.8" />
+                              <path d="M-38 11 q2 -4 5 -1 q2 -3 4 3 q3 1 3 6 q4 -3 7 3 q3 -1 4 4 q5 -3 8 2 q4 -4 7 0 q4 -4 8 0 q4 -3 7 -1 q1 -5 6 -4 q1 -5 6 -5 q1 -6 6 -6 q1 -4 4 -2 L34 19 L23 27 L12 30 L0 31 L-12 30 L-23 27 L-33 19 Z" fill="#6F8A45" />
+                              <path d="M-27 20 l4 -3 5 2 1 4 -6 1 Z M9 27 l3 -3 5 1 1 3 -5 2 Z M27 17 l4 -2 3 3 -3 3 -4 -1 Z" fill="#A89E8B" stroke="#3E362B" strokeWidth="0.6" />
                               <path d="M-34 4 L-26 -8 L26 -8 L34 4 L14 16.5 L-14 16.5 Z" fill="#6F8A45" stroke="#2B2723" strokeWidth="0.8" strokeLinejoin="round" />
                             </g>
                         )}
                         <image
                           href={t.regional ? imagemCapital : t.nome.startsWith("Margrave") ? imagemMargraviado : imagemCapitalDucado}
                           x={t.regional ? -38 : t.nome.startsWith("Margrave") ? -20 : -24}
-                          y={t.nome === "Capital Thoria" ? -60 : t.regional ? -43 : t.nome.startsWith("Margrave") ? -17 : -27}
+                          y={t.nome === "Capital Thoria" ? -60 : t.regional ? -51 : t.nome.startsWith("Margrave") ? -17 : -27}
                           width={t.regional ? 76 : t.nome.startsWith("Margrave") ? 40 : 48}
                           height={t.regional ? 86 : t.nome.startsWith("Margrave") ? 34 : 54}
                           style={{ cursor: "pointer" }}
                           onClick={() => selectDucado(t.nome, reino)}
                         />
+                        </g>
                         <text
-                          y={t.nome === "Capital Thoria" ? 41 : t.regional ? 52 : t.nome.startsWith("Margrave") ? 26 : 38}
+                          y={t.nome === "Capital Thoria" ? 49 : t.regional ? 52 : t.nome.startsWith("Margrave") ? 26 : 38}
                           textAnchor="middle"
                           fontSize="12"
                           fontWeight="bold"
@@ -1434,7 +1440,7 @@ export const MundoReinos: React.FC<Props> = ({
                   {/* Recorta o círculo da capital: as divisas dos ducados param na borda dele */}
                   <mask id={`fora-capital-${reg.id}`} maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="700">
                     <rect width="1000" height="700" fill="white" />
-                    <circle transform={Chao(CAPITAIS[reg.id].x, CAPITAIS[reg.id].y)} r="44" fill="black" />
+                    <circle transform={T(CAPITAIS[reg.id].x, CAPITAIS[reg.id].y)} r="44" fill="black" />
                   </mask>
                   <g clipPath={`url(#recorte-${reg.id})`} mask={`url(#fora-capital-${reg.id})`}>
                     {DUCADOS[reg.id].map((ducado) => {
@@ -1588,7 +1594,7 @@ export const MundoReinos: React.FC<Props> = ({
                   onClick={() => selectDucado(`Capital de ${reg.nome}`, reg.nome)}
                 >
                   <circle
-                    transform={Chao(CAPITAIS[reg.id].x, CAPITAIS[reg.id].y)}
+                    transform={T(CAPITAIS[reg.id].x, CAPITAIS[reg.id].y)}
                     r="44"
                     fill="transparent"
                     stroke="#FFD97A"
@@ -1598,7 +1604,7 @@ export const MundoReinos: React.FC<Props> = ({
                     href={imagemCapital}
                     transform={T(CAPITAIS[reg.id].x, CAPITAIS[reg.id].y)}
                     x={-38}
-                    y={-43}
+                    y={-51}
                     width={76}
                     height={86}
                   />
