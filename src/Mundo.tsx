@@ -27,6 +27,7 @@ import { SEGUNDO_CONTINENTE, REINOS_DO_SEGUNDO, MALTORIO, PONTA_NORTE, AVANCOS, 
 import { TERCEIRO_CONTINENTE } from './TerceiroContinente';
 import { useSaldo } from './saldo';
 import Mercado from './Mercado';
+import Prefeitura from './Prefeitura';
 import ArteDaColeta from './ArteDaColeta';
 import { useViagem, mesmoLugar, OpcoesDeViagem, PainelDeColeta, CalculadoraDeDistancia, MarcadorDoViajante, caminhoDaRota, LinhaDaRota, AlcanceDoViajante, BandeiraDoDestino, type Lugar } from './sistemas/viagem';
 import { RelogioDoJogo } from './sistemas/tempo';
@@ -702,7 +703,7 @@ function usarSalvo<V>(chave: string, inicial: V) {
 }
 
 // Construções que já começam prontas
-const NIVEL_INICIAL: Partial<Record<string, number>> = { Mercado: 1, /* aberto para teste */ Macieira: 1 };
+const NIVEL_INICIAL: Partial<Record<string, number>> = { Mercado: 1, Prefeitura: 1, /* abertos para teste */ Macieira: 1 };
 
 const CONSTRUCOES_DA_CAPITAL: [string, string][] = [
   ["Prefeitura", "Administração da cidade."],
@@ -2187,7 +2188,9 @@ export const MundoReinos: React.FC<Props> = ({
           <h2>{dentro}</h2>
           <p style={{ color: "#D4AF6A" }}>{capitalAberta.nome}</p>
           <img src={IMAGENS_NIVEL_1[dentro] ?? imagemCanteiro} alt={dentro} style={{ width: "100%", maxWidth: 420, maxHeight: 300, objectFit: "contain" }} />
-          {dentro === "Mercado" && onDoar && onReceber ? (
+          {dentro === "Prefeitura" ? (
+            <Prefeitura capital={capitalAberta.nome} />
+          ) : dentro === "Mercado" && onDoar && onReceber ? (
             <Mercado
               capital={capitalAberta.nome}
               estoque={(estoque ?? {}) as Record<string, unknown>}
