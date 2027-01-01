@@ -833,7 +833,7 @@ export const MundoReinos: React.FC<Props> = ({
   const [avisoLoja, setAvisoLoja] = useState("");
   const [quantosDobroes, setQuantosDobroes] = useState(1);
   const [canteiro, setCanteiro] = useState<string | null>(null);
-  const { local, viajar, cancelar, restante, rota } = useViagem(LUGARES, "Capital Thoria");
+  const { local, viajar, cancelar, restante, rota } = useViagem(LUGARES, "Capital de Maurísia") // todo personagem novo começa aqui;
   // ao viajar, fecha a coleta do lugar anterior
   const localAnterior = useRef(`${local.x},${local.y}`);
   useEffect(() => {

@@ -18,8 +18,15 @@ export function tempoDeViagem(km: number, kmPorHora: number) {
   return `${Math.floor(minutos / 60)}h${String(minutos % 60).padStart(2, "0")} (${dias} dia(s))`;
 }
 
-const CHAVE = "local-do-boneco";
-const CHAVE_VIAGEM = "viagem-do-boneco";
+// cada conta tem a própria posição, mesmo no mesmo navegador
+function contaAtual(): string {
+  try {
+    const chave = Object.keys(localStorage).find((k) => k.startsWith("sb-") && k.endsWith("-auth-token"));
+    return chave ? JSON.parse(localStorage.getItem(chave) ?? "{}").user?.id ?? "" : "";
+  } catch {
+    return "";
+  }
+}
 // o relógio do jogo anda 2 horas a cada hora real; aumente para viagens mais rápidas
 export const HORAS_DE_JOGO_POR_HORA_REAL = 2;
 
@@ -49,6 +56,9 @@ function salvar(chave: string, valor: unknown) {
 // Onde o boneco está. A posição e a viagem em andamento ficam salvas no navegador,
 // então a viagem continua mesmo com o jogo fechado.
 export function useViagem(lugares: Lugar[], inicio: string) {
+  const [conta] = useState(contaAtual);
+  const CHAVE = `local-do-boneco:${conta}`;
+  const CHAVE_VIAGEM = `viagem-do-boneco:${conta}`;
   const [parado, setParado] = useState<Lugar>(() => {
     const salvo = ler<Lugar>(CHAVE);
     if (salvo) return lugares.find((l) => l.nome === salvo.nome) ?? salvo;
