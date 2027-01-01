@@ -4,6 +4,8 @@ import { supabase } from "../supabase";
 export const ITENS: Record<string, string> = {
   madeira: "Madeira", pedra: "Pedra", minerioDeferro: "Minério de ferro",
   palha: "Palha", pregos: "Pregos", tabuas: "Tábuas",
+  picareta: "Picareta", machado: "Machado", bolsaPequena: "Bolsa pequena", pa: "Pá", regador: "Regador",
+  roda: "Roda", pao: "Pão", repolho: "Repolho", milho: "Milho", boloDeCenoura: "Bolo de cenoura",
 };
 export const PESO_MAXIMO = 15; // kg
 

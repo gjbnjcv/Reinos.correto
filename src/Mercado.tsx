@@ -3,9 +3,19 @@ import { ITENS, listar, anunciar, comprar, cancelar, type Anuncio } from "./sist
 import { calcularPesoTotal, capacidadeAtual } from "./sistemas/Inventário";
 import { Imagens } from "./sistemas/Imagens";
 
-const FOTOS: Record<string, string> = { madeira: Imagens.tronco, pedra: Imagens.Pedra, minerioDeferro: Imagens.Ferro, pregos: Imagens.Pregos, tabuas: Imagens.Tabuas };
+const foto = Imagens as unknown as Record<string, string>;
+const FOTOS: Record<string, string> = {
+  madeira: foto.tronco, pedra: foto.Pedra, minerioDeferro: foto.Ferro, palha: foto.Palha, pregos: foto.Pregos, tabuas: foto.Tabuas,
+  picareta: foto.Picareta, machado: foto.Machado, bolsaPequena: foto.BolsaPequena, pa: foto.Pa, regador: foto.Regador,
+  roda: foto.Roda, pao: foto.Pao, repolho: foto.Repolho, milho: foto.Milho, boloDeCenoura: foto.BoloDeCenoura,
+};
 const ICONES: Record<string, string> = { palha: "🌾" };
-const CATEGORIAS: Record<string, string> = { madeira: "Madeira", tabuas: "Madeira", pedra: "Minérios", minerioDeferro: "Minérios", palha: "Agricultura", pregos: "Equipamentos" };
+const CATEGORIAS: Record<string, string> = {
+  madeira: "Madeira", tabuas: "Madeira", pedra: "Minérios", minerioDeferro: "Minérios", palha: "Agricultura",
+  pao: "Alimentos", repolho: "Alimentos", milho: "Alimentos", boloDeCenoura: "Alimentos",
+  pregos: "Equipamentos", picareta: "Equipamentos", machado: "Equipamentos", bolsaPequena: "Equipamentos",
+  pa: "Equipamentos", regador: "Equipamentos", roda: "Equipamentos",
+};
 
 type Props = {
   capital: string;
